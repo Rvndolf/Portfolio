@@ -273,7 +273,323 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ── 08. Copy Email to Clipboard Feature ─────────────────────
+    // ── 08. Audience Headline — Scroll-Driven Word Parallax ─────
+    //
+    //  Each word in the active audience-pane's h1 drifts left or right
+    //  as the user scrolls away from the intro section. The direction is
+    //  randomly seeded per word-index so adjacent words diverge gently.
+    //  Stagger depth increases toward the end of the word list.
+    //  Respects prefers-reduced-motion — no-op when set.
+    //
+    (function initHeadlineParallax() {
+        if (prefersReducedMotion) return;
+
+        const introSection = document.getElementById('intro');
+        if (!introSection) return;
+
+        // Deterministic pseudo-random direction per word index
+        // Returns 1 (right) or -1 (left) based on a simple hash.
+        function wordDirection(idx) {
+            // Prime-mix: gives a scattered left/right pattern
+            return ((idx * 7 + 3) % 5 < 2) ? -1 : 1;
+        }
+
+        // Split an h1's text nodes into inline <span> words,
+        // preserving child elements (e.g. <span class="solutions">).
+        function splitIntoWordSpans(headline) {
+            // Walk child nodes; split text nodes, leave elements intact
+            const originalNodes = Array.from(headline.childNodes);
+            headline.innerHTML = '';
+
+            let wordIdx = 0;
+
+            originalNodes.forEach(node => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    const text = node.textContent;
+                    // Split on whitespace boundaries, keeping spaces
+                    const parts = text.split(/(\s+)/);
+                    parts.forEach(part => {
+                        if (/^\s+$/.test(part)) {
+                            // Plain whitespace — keep as text
+                            headline.appendChild(document.createTextNode(part));
+                        } else if (part.length > 0) {
+                            const span = document.createElement('span');
+                            span.textContent = part;
+                            span.classList.add('hl-word');
+                            span.dataset.wordIdx = wordIdx;
+                            headline.appendChild(span);
+                            wordIdx++;
+                        }
+                    });
+                } else if (node.nodeType === Node.ELEMENT_NODE) {
+                    // Wrap the existing element as a word unit too
+                    node.classList.add('hl-word');
+                    node.dataset.wordIdx = wordIdx;
+                    headline.appendChild(node);
+                    wordIdx++;
+                }
+            });
+
+            return Array.from(headline.querySelectorAll('.hl-word'));
+        }
+
+        // Build word-span arrays for all panes, indexed by pane id
+        const paneWordMap = new Map();
+        document.querySelectorAll('.audience-pane').forEach(pane => {
+            const h1 = pane.querySelector('.intro-headline');
+            if (!h1) return;
+            const words = splitIntoWordSpans(h1);
+            paneWordMap.set(pane.id, words);
+        });
+
+        // Max X travel (px) a word can drift at the edge of the section.
+        // Keep it subtle — heavier words drift more.
+        const BASE_DRIFT = 18; // px for the last word in the stagger
+
+        // Compute parallax for all words in the currently active pane
+        function applyParallax(scrollY) {
+            const activePane = document.querySelector('.audience-pane.active');
+            if (!activePane) return;
+
+            const words = paneWordMap.get(activePane.id);
+            if (!words || words.length === 0) return;
+
+            // How far has the intro scrolled out of view?
+            // progress: 0 = intro fully visible, 1 = intro fully scrolled past
+            const rect = introSection.getBoundingClientRect();
+            const viewH = window.innerHeight;
+
+            // Drive from the moment the section starts leaving the viewport
+            // until it's completely gone above.
+            const sectionH = introSection.offsetHeight;
+            // raw progress: 0 when section top == viewport top, 1 when section bottom == viewport top
+            let progress = -rect.top / (sectionH || viewH);
+            progress = Math.max(0, Math.min(1, progress));
+
+            words.forEach((word, i) => {
+                const totalWords = words.length;
+                // Stagger: words later in the list drift more
+                const staggerMult = 0.4 + (i / totalWords) * 0.6;
+                const dir = wordDirection(i);
+                const drift = progress * BASE_DRIFT * staggerMult * dir;
+
+                word.style.transform = `translateX(${drift.toFixed(2)}px)`;
+            });
+        }
+
+        // Re-attach parallax after a tab switch (new active pane)
+        function resetParallaxOnSwitch() {
+            // Reset all word transforms first
+            paneWordMap.forEach(words => {
+                words.forEach(w => { w.style.transform = ''; });
+            });
+            // Re-apply for current scroll position
+            applyParallax(window.pageYOffset);
+        }
+
+        // Hook into Lenis scroll events if available, else native scroll
+        if (lenisInstance) {
+            lenisInstance.on('scroll', (e) => applyParallax(e.scroll));
+        } else {
+            window.addEventListener('scroll', () => applyParallax(window.pageYOffset), { passive: true });
+        }
+
+        // Initial apply
+        applyParallax(window.pageYOffset);
+
+        // Re-apply on tab switch (after the existing switcher logic runs)
+        audienceTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Brief delay so the active class has been toggled
+                requestAnimationFrame(resetParallaxOnSwitch);
+            });
+        });
+    })();
+
+    // ── 09. Background Reveal — Video First, Scroll-Linked Side Glide + Original Lead Fill ─
+    //
+    //  1. Video frame is the FIRST element visible, centered & larger.
+    //  2. As user scrolls into #background (p: 0 -> 0.80), the video glides
+    //     smoothly to the right and sizes down to scale(1).
+    //  3. Once the video clears to the side (p >= 0.82), .bg-text-revealed
+    //     reveals .background-left, .section-header (h2), and .background-matrix,
+    //     and .bl-animate runs the ~5s letter-by-letter opacity fill.
+    //  Respects prefers-reduced-motion.
+    //
+    (function initBackgroundReveal() {
+        const bgSection = document.getElementById('background');
+        if (!bgSection || prefersReducedMotion) return;
+
+        const bgBody   = bgSection.querySelector('.background-body');
+        const bgRight  = bgSection.querySelector('.background-right');
+        const videoEl  = bgSection.querySelector('.video-placeholder');
+        const leadEl   = bgSection.querySelector('.background-lead');
+        if (!bgBody || !bgRight || !videoEl || !leadEl) return;
+
+        // 1. Split .background-lead into individual letter <span>s (5s sweep, 900ms per char)
+        const rawText = leadEl.textContent.trim();
+        const totalChars = rawText.replace(/\s/g, '').length;
+        const TOTAL_DURATION_MS = 5000;
+        const CHAR_FADE_MS      = 900;
+
+        const fragment = document.createDocumentFragment();
+        let charIdx = 0;
+
+        for (let i = 0; i < rawText.length; i++) {
+            const ch = rawText[i];
+            if (/\s/.test(ch)) {
+                fragment.appendChild(document.createTextNode(ch));
+            } else {
+                const span = document.createElement('span');
+                span.textContent = ch;
+                span.className = 'bl-char';
+                const delay = (charIdx / Math.max(totalChars - 1, 1)) * (TOTAL_DURATION_MS - CHAR_FADE_MS);
+                span.style.transitionDelay = `${delay.toFixed(0)}ms`;
+                fragment.appendChild(span);
+                charIdx++;
+            }
+        }
+
+        leadEl.textContent = '';
+        leadEl.appendChild(fragment);
+
+        // 2. Compute center-to-right video geometry (parent containers never transform)
+        let startX = 0;
+        let startY = 0;
+        let startScale = 1.44;
+
+        function computeStartGeometry() {
+            const rightRect = bgRight.getBoundingClientRect();
+            if (!rightRect.width) return;
+
+            const screenW = document.documentElement.clientWidth || window.innerWidth;
+
+            if (window.innerWidth <= 768) {
+                startX = (screenW / 2) - (rightRect.left + rightRect.width / 2);
+                startY = 0;
+                startScale = 1.06;
+            } else {
+                // Center horizontally on the full screen (viewport), not the offset .background-body
+                const screenCenterX = screenW / 2;
+                const rightCenterX  = rightRect.left + rightRect.width / 2;
+                startX = screenCenterX - rightCenterX;
+                startY = -36; // slight optical lift while hidden h2 space is empty
+                startScale = Math.min(1.50, Math.max(1.25, (screenW * 0.56) / rightRect.width));
+            }
+        }
+
+        // 3. Scroll progress (0 as section enters -> 1 when scrolled into #background)
+        let targetP = 0;
+        let currentP = 0;
+        let rafId = null;
+        let textRevealed = false;
+        let isComplete = false;
+
+        function computeTargetProgress() {
+            if (isComplete) return;
+            const secRect = bgSection.getBoundingClientRect();
+            const viewH   = window.innerHeight || 900;
+
+            const startTop = viewH * 0.74;
+            const endTop   = Math.max(40, viewH * 0.08);
+            const raw      = (startTop - secRect.top) / Math.max(startTop - endTop, 1);
+            const clamped  = Math.max(0, Math.min(1, raw));
+
+            // Once text has begun revealing, lock forward progress so scrolling up never replays/reverses it
+            targetP = textRevealed ? Math.max(targetP, clamped) : clamped;
+        }
+
+        function applyProgress(p) {
+            // Video finishes moving & sizing down by p = 0.65 (clear of left column quickly)
+            const vLinear = Math.min(1, p / 0.65);
+            const vEase   = vLinear < 0.5
+                ? 4 * vLinear * vLinear * vLinear
+                : 1 - Math.pow(-2 * vLinear + 2, 3) / 2;
+
+            const x = startX * (1 - vEase);
+            const y = startY * (1 - vEase);
+            const s = 1 + (startScale - 1) * (1 - vEase);
+            const shadowAlpha = 0.75 * (1 - vEase);
+
+            videoEl.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+            videoEl.style.boxShadow = shadowAlpha > 0.01
+                ? `0 ${(32 * (1 - vEase)).toFixed(1)}px ${(80 * (1 - vEase)).toFixed(1)}px rgba(0, 0, 0, ${shadowAlpha.toFixed(3)})`
+                : 'none';
+
+            // Reveal h2 heading, lead p, and matrix right as video clears to the side (p >= 0.58)
+            if (p >= 0.58 && !textRevealed) {
+                textRevealed = true;
+                bgSection.classList.add('bg-text-revealed');
+                leadEl.classList.add('bl-animate');
+            }
+
+            // Once video has fully landed on the right & text is revealed, lock final state permanently
+            if (textRevealed && p >= 0.65 && !isComplete) {
+                isComplete = true;
+                videoEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
+                videoEl.style.boxShadow = 'none';
+                window.removeEventListener('resize', onResize);
+                window.removeEventListener('scroll', onScroll);
+                if (lenisInstance && typeof lenisInstance.off === 'function') {
+                    lenisInstance.off('scroll', onScroll);
+                }
+            }
+        }
+
+        function tick() {
+            if (isComplete) {
+                rafId = null;
+                return;
+            }
+            const diff = targetP - currentP;
+            if (Math.abs(diff) <= 0.0005) {
+                currentP = targetP;
+                applyProgress(currentP);
+                rafId = null;
+                return;
+            }
+            // Responsive gentle damping so wheel ticks feel silky-smooth
+            currentP += diff * 0.16;
+            applyProgress(currentP);
+            if (!isComplete) {
+                rafId = requestAnimationFrame(tick);
+            } else {
+                rafId = null;
+            }
+        }
+
+        function onScroll() {
+            if (isComplete) return;
+            computeTargetProgress();
+            if (!rafId && Math.abs(targetP - currentP) > 0.0005) {
+                rafId = requestAnimationFrame(tick);
+            }
+        }
+
+        function onResize() {
+            if (isComplete) return;
+            computeStartGeometry();
+            computeTargetProgress();
+            currentP = targetP;
+            applyProgress(currentP);
+        }
+
+        // Initial setup (snap immediately to current scroll position without flash)
+        bgSection.classList.add('bg-anim-setup');
+        computeStartGeometry();
+        computeTargetProgress();
+        currentP = targetP;
+        applyProgress(currentP);
+
+        window.addEventListener('resize', onResize, { passive: true });
+        window.addEventListener('scroll', onScroll, { passive: true });
+        if (lenisInstance) {
+            lenisInstance.on('scroll', onScroll);
+        }
+        window.addEventListener('load', onResize, { once: true });
+    })();
+
+    // ── 10. Copy Email to Clipboard Feature ─────────────────────
     if (copyEmailBtn && copyToast) {
         copyEmailBtn.addEventListener('click', async () => {
             const emailAddress = 'hello@randolfamaranto.com';
