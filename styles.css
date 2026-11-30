@@ -1,0 +1,947 @@
+/* ============================================================
+   BILLY SWEENEY INSPIRED PORTFOLIO — BLACK & WHITE COLORWAY
+   ============================================================ */
+
+/* --- CSS Variables & Root Theme --- */
+:root {
+    --bg-black: #000000;
+    --bg-surface: #0a0a0a;
+    --bg-surface-elevated: #121212;
+    --bg-card: #0d0d0d;
+    --bg-card-hover: #141414;
+    
+    --text-primary: #f5f5f5;
+    --text-secondary: #8e8e8e;
+    --text-muted: #555555;
+    --text-faint: #333333;
+    
+    --border-subtle: #1c1c1c;
+    --border-mid: #262626;
+    --border-active: #ffffff;
+
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-heading: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    --font-sf-pro: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro', system-ui, sans-serif;
+
+    --container-max-width: 960px;
+}
+
+/* --- Reset & Base Elements --- */
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    font-size: 16px;
+    background-color: var(--bg-black);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body.theme-black {
+    background-color: var(--bg-black);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    overflow-x: hidden;
+    position: relative;
+    min-height: 100vh;
+}
+
+::selection {
+    background: #ffffff;
+    color: #000000;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+button {
+    font-family: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: inherit;
+}
+
+ul {
+    list-style: none;
+}
+
+/* Custom Minimalist Scrollbar */
+::-webkit-scrollbar {
+    width: 5px;
+}
+::-webkit-scrollbar-track {
+    background: var(--bg-black);
+}
+::-webkit-scrollbar-thumb {
+    background: #222222;
+    border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #444444;
+}
+
+/* ============================================================
+   LEFT-SIDE NAVBAR (Billy Sweeney Exact Match)
+   Vertically centered with little bit of spacing
+   ============================================================ */
+.side-nav {
+    position: fixed;
+    left: clamp(24px, 4.5vw, 60px);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 900;
+    pointer-events: auto;
+}
+
+.nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px; /* reduced gap between navbar items */
+    align-items: flex-start;
+}
+
+.nav-item {
+    position: relative;
+}
+
+.nav-link {
+    display: block;
+    padding: 0;
+    line-height: 1.35;
+    color: var(--text-muted); /* #555555 */
+    font-family: var(--font-sf-pro);
+    font-size: 0.875rem;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    text-transform: lowercase;
+    transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.nav-link:hover {
+    color: var(--text-primary);
+}
+
+.nav-link.active {
+    color: #ffffff;
+    font-weight: 500;
+}
+
+/* --- Mobile Menu Toggle Button --- */
+.mobile-toggle {
+    display: none;
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 1000;
+    width: 44px;
+    height: 44px;
+    background: rgba(18, 18, 18, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-mid);
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.mobile-toggle:hover {
+    border-color: #ffffff;
+}
+
+.toggle-bar {
+    width: 18px;
+    height: 1.5px;
+    background-color: #ffffff;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.mobile-toggle.active .toggle-bar:first-child {
+    transform: translateY(3.25px) rotate(45deg);
+}
+
+.mobile-toggle.active .toggle-bar:last-child {
+    transform: translateY(-3.25px) rotate(-45deg);
+}
+
+/* --- Mobile Drawer --- */
+.mobile-drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 950;
+    visibility: hidden;
+    pointer-events: none;
+    transition: visibility 0.4s ease;
+}
+
+.mobile-drawer.open {
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.drawer-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+.mobile-drawer.open .drawer-backdrop {
+    opacity: 1;
+}
+
+.drawer-content {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(80vw, 320px);
+    background: #090909;
+    border-left: 1px solid var(--border-mid);
+    padding: 100px 32px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transform: translateX(100%);
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mobile-drawer.open .drawer-content {
+    transform: translateX(0);
+}
+
+.drawer-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    text-transform: lowercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+}
+
+.drawer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.drawer-link {
+    font-family: var(--font-sf-pro);
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-transform: lowercase;
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.drawer-link:hover,
+.drawer-link.active {
+    color: #ffffff;
+    transform: translateX(4px);
+}
+
+/* ============================================================
+   PAGE LAYOUT & SECTIONS
+   ============================================================ */
+.page-content {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    position: relative;
+}
+
+/* Standard Section Content Containers */
+.intro-inner,
+.section-container,
+.craft-header-wrap,
+.footer-inner {
+    max-width: var(--container-max-width);
+    margin: 0 auto;
+    padding: 0 clamp(24px, 5vw, 64px);
+    width: 100%;
+}
+
+@media (min-width: 1024px) {
+    .intro-inner,
+    .section-container,
+    .craft-header-wrap,
+    .footer-inner {
+        padding-left: clamp(150px, 16vw, 220px);
+        padding-right: clamp(24px, 4vw, 60px);
+    }
+}
+
+.section {
+    width: 100%;
+    padding: clamp(90px, 15vh, 160px) 0;
+    position: relative;
+}
+
+.section:last-of-type {
+    border-bottom: none;
+}
+
+/* Section Header styling */
+.section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: clamp(36px, 5vh, 56px);
+    padding-bottom: 0;
+}
+
+.section-index {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+.section-heading {
+    font-family: var(--font-heading);
+    font-size: clamp(1.875rem, 4vw, 3rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    text-transform: lowercase;
+    color: #ffffff;
+    line-height: 1.1;
+}
+
+.section-lead {
+    font-size: clamp(1.125rem, 1.8vw, 1.35rem);
+    font-weight: 300;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    max-width: 720px;
+}
+
+/* ============================================================
+   01. INTRO SECTION (Billy Sweeney Exact Style & Spacing)
+   ============================================================ */
+.section-intro {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding: 0;
+}
+
+.intro-inner {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between; /* Top stays at top, metadata stays at bottom */
+    padding-top: clamp(140px, 20vh, 220px);
+    padding-bottom: clamp(70px, 12vh, 130px); /* lifted higher up from the bottom */
+    width: 100%;
+}
+
+.intro-main {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Billy Sweeney Audience Switcher Row */
+.audience-selector {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: clamp(10px, 1.8vw, 16px); /* reduced gap between tabs */
+    margin-bottom: clamp(24px, 4vh, 36px);
+}
+
+.audience-tab {
+    font-family: var(--font-sf-pro);
+    font-size: clamp(0.9375rem, 1.4vw, 1.0625rem);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    color: var(--text-muted);
+    padding: 0;
+    position: relative;
+    cursor: pointer;
+    transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.audience-tab:hover {
+    color: var(--text-primary);
+}
+
+.audience-tab.active {
+    color: #ffffff;
+    font-weight: 500;
+}
+
+/* Dynamic Content Display */
+.audience-display {
+    min-height: 120px;
+    margin-bottom: clamp(32px, 5vh, 48px);
+    position: relative;
+}
+
+.audience-pane {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    display: none;
+}
+
+.audience-pane.active {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Billy Sweeney Headline Typography */
+.intro-headline {
+    font-family: var(--font-heading);
+    font-size: clamp(2.25rem, 4.5vw, 3.75rem);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    color: #ffffff;
+    margin-bottom: 0;
+    max-width: 820px;
+}
+
+.intro-body {
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+    font-weight: 300;
+    line-height: 1.7;
+    color: var(--text-secondary);
+    max-width: 720px;
+}
+
+/* Code accent styling in engineer pane */
+.code-term {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 2px 6px;
+    border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Intro Metadata */
+.intro-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(16px, 3.5vw, 36px); /* smaller gap between blocks */
+    margin-top: auto; /* Positioned at bottom of section */
+    margin-bottom: 0;
+    padding-top: 24px;
+}
+
+.meta-block {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.meta-tag {
+    font-family: var(--font-sf-pro);
+    font-size: 0.6875rem; /* smaller */
+    font-weight: 300;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    line-height: 1.2;
+}
+
+.meta-desc {
+    font-family: var(--font-sf-pro);
+    font-size: 0.8125rem; /* smaller */
+    font-weight: 300;
+    color: var(--text-primary);
+    line-height: 1.35;
+}
+
+/* ============================================================
+   02. BACKGROUND SECTION
+   ============================================================ */
+.background-narrative {
+    margin-bottom: clamp(44px, 6vh, 64px);
+}
+
+.timeline-list {
+    margin-bottom: clamp(56px, 8vh, 80px);
+}
+
+.timeline-item {
+    padding: 32px 0;
+    border-top: 1px solid var(--border-subtle);
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 32px;
+    transition: background-color 0.25s ease;
+}
+
+.timeline-item:last-child {
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.timeline-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.timeline-period {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.timeline-company {
+    font-family: var(--font-heading);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.timeline-details {
+    max-width: 620px;
+}
+
+.timeline-role {
+    font-family: var(--font-heading);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+}
+
+.timeline-summary {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+}
+
+/* Capabilities Grid */
+.capabilities-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(24px, 3.5vw, 40px);
+    padding-top: 24px;
+}
+
+.cap-title {
+    font-family: var(--font-heading);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: lowercase;
+    letter-spacing: 0.05em;
+    color: #ffffff;
+    margin-bottom: 16px;
+}
+
+.cap-list li {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    transition: color 0.2s ease;
+}
+
+.cap-list li:hover {
+    color: #ffffff;
+}
+
+/* ============================================================
+   03. CRAFT SECTION (Full-Screen Wall-to-Wall Layout)
+   ============================================================ */
+.section-craft {
+    width: 100%;
+    padding: clamp(90px, 15vh, 160px) 0;
+}
+
+.craft-header-wrap {
+    margin-bottom: clamp(44px, 6vh, 64px);
+}
+
+.craft-intro {
+    margin-bottom: 0;
+}
+
+.craft-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background-color: var(--border-subtle);
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.craft-card {
+    background-color: var(--bg-black);
+    padding: clamp(32px, 3.5vw, 48px) clamp(24px, 2.5vw, 36px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 280px;
+    transition: background-color 0.25s ease;
+}
+
+.craft-card:hover {
+    background-color: var(--bg-card-hover);
+}
+
+@media (min-width: 1024px) {
+    .craft-card:first-child {
+        padding-left: clamp(150px, 16vw, 220px);
+    }
+    .craft-card:last-child {
+        padding-right: clamp(24px, 4vw, 60px);
+    }
+}
+
+@media (max-width: 1199px) and (min-width: 768px) {
+    .craft-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 1023px) {
+    .craft-card:first-child,
+    .craft-card:nth-child(3) {
+        padding-left: clamp(24px, 4vw, 36px);
+    }
+}
+
+@media (max-width: 767px) {
+    .craft-grid {
+        grid-template-columns: 1fr;
+    }
+    .craft-card {
+        padding: 32px 24px;
+    }
+}
+
+.card-num {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+}
+
+.card-title {
+    font-family: var(--font-heading);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    margin-bottom: 14px;
+}
+
+.card-desc {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    margin-bottom: 28px;
+    flex-grow: 1;
+}
+
+.card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.card-tags span {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+    border: 1px solid var(--border-subtle);
+    padding: 2px 7px;
+    border-radius: 2px;
+    transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.craft-card:hover .card-tags span {
+    border-color: var(--border-mid);
+    color: var(--text-secondary);
+}
+
+/* ============================================================
+   04. VALUES SECTION
+   ============================================================ */
+.values-intro {
+    margin-bottom: clamp(44px, 6vh, 64px);
+}
+
+.values-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background-color: var(--border-subtle);
+    border: 1px solid var(--border-subtle);
+}
+
+.value-block {
+    background-color: var(--bg-black);
+    padding: clamp(28px, 3.5vw, 44px);
+    transition: background-color 0.25s ease;
+}
+
+.value-block:hover {
+    background-color: var(--bg-card-hover);
+}
+
+.value-index {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 20px;
+}
+
+.value-name {
+    font-family: var(--font-heading);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    margin-bottom: 14px;
+}
+
+.value-detail {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+}
+
+/* ============================================================
+   05. CONTACT SECTION
+   ============================================================ */
+.contact-narrative {
+    margin-bottom: clamp(44px, 6vh, 64px);
+}
+
+.contact-methods {
+    display: flex;
+    flex-direction: column;
+}
+
+.contact-row {
+    display: flex;
+    align-items: center;
+    padding: 28px 0;
+    border-top: 1px solid var(--border-subtle);
+    transition: padding-left 0.25s ease;
+}
+
+.contact-row:last-child {
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.contact-row:hover {
+    padding-left: 6px;
+}
+
+.contact-type {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    text-transform: lowercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    width: 140px;
+    flex-shrink: 0;
+}
+
+.contact-target {
+    font-family: var(--font-heading);
+    font-size: clamp(0.9375rem, 1.8vw, 1.1875rem);
+    font-weight: 500;
+    color: var(--text-primary);
+    flex-grow: 1;
+    transition: color 0.2s ease;
+}
+
+.contact-row:hover .contact-target {
+    color: #ffffff;
+}
+
+.contact-arrow {
+    font-size: 1.125rem;
+    color: var(--text-muted);
+    transition: transform 0.25s ease, color 0.25s ease;
+}
+
+.contact-row:hover .contact-arrow {
+    color: #ffffff;
+    transform: translate(3px, -3px);
+}
+
+/* Copy Button */
+.copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-mid);
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    text-transform: lowercase;
+    color: var(--text-secondary);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.copy-btn:hover {
+    background: #1c1c1c;
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+.copy-btn.copied {
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+/* Copy Toast */
+.copy-toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #161616;
+    border: 1px solid var(--border-mid);
+    color: #ffffff;
+    padding: 8px 18px;
+    border-radius: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: lowercase;
+    letter-spacing: 0.05em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    z-index: 1000;
+}
+
+.copy-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* --- Colophon / Footer --- */
+.site-footer {
+    padding: 36px 0;
+    margin-top: 40px;
+}
+
+.footer-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+}
+
+/* ============================================================
+   SMOOTH MOMENTUM SCROLL ACCELERATION
+   ============================================================ */
+html.lenis, html.lenis body {
+    height: auto;
+}
+
+.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+    overflow: hidden;
+}
+
+/* ============================================================
+   RESPONSIVE DESIGN BREAKPOINTS
+   ============================================================ */
+
+/* Tablet & Smaller Screens */
+@media (max-width: 1023px) {
+    .side-nav {
+        display: none;
+    }
+
+    .mobile-toggle {
+        display: flex;
+    }
+
+    .timeline-item {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .capabilities-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .values-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Mobile Devices */
+@media (max-width: 640px) {
+    .section {
+        padding: 72px 0;
+    }
+
+    .section-intro {
+        padding-top: 100px;
+    }
+
+    .audience-selector {
+        gap: 16px;
+    }
+
+    .intro-metadata {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .contact-row {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .contact-type {
+        width: 100%;
+    }
+
+    .footer-inner {
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-start;
+    }
+}
