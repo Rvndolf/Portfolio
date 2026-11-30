@@ -393,23 +393,26 @@ ul {
 
 /* Dynamic Content Display */
 .audience-display {
-    min-height: 120px;
-    margin-bottom: clamp(32px, 5vh, 48px);
+    /* Fixed height so the tablist above never shifts when panes swap.
+       All panes are stacked absolutely inside; height is set large enough
+       for the tallest pane across all viewport sizes. */
     position: relative;
+    height: clamp(180px, 28vw, 320px);
+    margin-bottom: clamp(32px, 5vh, 48px);
 }
 
 .audience-pane {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
     opacity: 0;
-    transform: translateY(8px);
-    transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-                transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    display: none;
+    pointer-events: none;
 }
 
 .audience-pane.active {
-    display: block;
     opacity: 1;
-    transform: translateY(0);
+    pointer-events: auto;
 }
 
 /* ── Scroll-Driven Headline Word Parallax ── */
@@ -429,7 +432,7 @@ ul {
 /* Billy Sweeney Headline Typography */
 .intro-headline {
     font-family: var(--font-heading);
-    font-size: clamp(2.75rem, 5.5vw, 4.75rem);
+    font-size: clamp(2.25rem, 4.5vw, 4rem);
     font-weight: 500;
     letter-spacing: -0.04em;
     line-height: 1.1;

@@ -199,12 +199,14 @@ document.addEventListener('DOMContentLoaded', () => {
             audiencePanes.forEach(pane => {
                 const isTarget = (pane.id === `panel-${selectedAudience}`);
                 if (isTarget) {
-                    pane.hidden = false;
-                    void pane.offsetWidth; // Reflow for clean fade-in
+                    pane.removeAttribute('hidden');
                     pane.classList.add('active');
+                    pane.setAttribute('aria-hidden', 'false');
                 } else {
                     pane.classList.remove('active');
-                    pane.hidden = true;
+                    pane.setAttribute('aria-hidden', 'true');
+                    // Keep in DOM (no hidden attr) so absolute positioning works;
+                    // opacity + pointer-events handle the visual hide.
                 }
             });
         });
