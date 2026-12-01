@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="is-loading">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,8 +8,36 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <noscript><style>.preloader, .transition { display: none !important; }</style></noscript>
+    <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';</script>
 </head>
 <body class="theme-black">
+
+    <!-- Initial Loading Screen (Black bg, White text: Name -> Em Dash) -->
+    <div class="preloader" id="preloader" aria-hidden="true">
+        <div class="preloader-text">
+            <span class="preloader-name">Randolf Amaranto</span>
+            <span class="preloader-dash">&mdash;</span>
+        </div>
+    </div>
+
+    <!-- 2x5 Dark Greenish Block Curtain Transition -->
+    <div class="transition" id="pageTransition" aria-hidden="true">
+        <div class="transition-row row-1">
+            <div class="block"></div>
+            <div class="block"></div>
+            <div class="block"></div>
+            <div class="block"></div>
+            <div class="block"></div>
+        </div>
+        <div class="transition-row row-2">
+            <div class="block"></div>
+            <div class="block"></div>
+            <div class="block"></div>
+            <div class="block"></div>
+            <div class="block"></div>
+        </div>
+    </div>
 
     <!-- Left-Side Vertically Centered Navbar (Billy Sweeney Style) -->
     <nav class="side-nav" id="sideNav" aria-label="Main navigation">
@@ -17,11 +45,6 @@
             <li class="nav-item">
                 <a href="#intro" class="nav-link active" data-section="intro">
                     <span class="nav-label">intro</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#background" class="nav-link" data-section="background">
-                    <span class="nav-label">background</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -57,11 +80,6 @@
                 <li>
                     <a href="#intro" class="drawer-link active" data-section="intro">
                         <span class="drawer-text">intro</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="#background" class="drawer-link" data-section="background">
-                        <span class="drawer-text">background</span>
                     </a>
                 </li>
                 <li>
@@ -137,153 +155,98 @@
         </section>
 
         <!-- ========================================================
-             02. BACKGROUND SECTION
-             ======================================================== -->
-        <section class="section section-background" id="background">
-            <div class="background-inner">
-
-                <header class="section-header">
-                    <span class="section-index">01</span>
-                    <h2 class="section-heading">background</h2>
-                </header>
-
-                <div class="background-body">
-
-                    <!-- Left: Lead text styled like the h1 -->
-                    <div class="background-left">
-                        <p class="background-lead">
-                            Classically rooted in visual communication and digital craftsmanship. I've spent years bridging design sensibilities with technical implementation across startups, agencies, and high-impact digital products.
-                        </p>
-                    </div>
-
-                    <!-- Right: Video placeholder (animates from center to right) -->
-                    <div class="background-right">
-                        <div class="video-placeholder">
-                            <!-- Drop <video autoplay muted loop playsinline src="..."></video> here -->
-                            <span class="video-placeholder-label">video</span>
-                        </div>
-                    </div>
-
-                </div>
-
-            </div>
-
-            <!-- Full-Width 2-Row Logo Grid (Row 1: 3 cols | Row 2: 6 cols = 2 per Row 1 col) -->
-            <div class="background-matrix">
-
-                <!-- Row 1: 3 wide columns -->
-                <div class="bg-logo-cell bg-logo-row1">
-                    <!-- Drop logo <img> or <svg> here -->
-                    <span class="logo-slot-label">logo 01</span>
-                </div>
-                <div class="bg-logo-cell bg-logo-row1">
-                    <!-- Drop logo <img> or <svg> here -->
-                    <span class="logo-slot-label">logo 02</span>
-                </div>
-                <div class="bg-logo-cell bg-logo-row1">
-                    <!-- Drop logo <img> or <svg> here -->
-                    <span class="logo-slot-label">logo 03</span>
-                </div>
-
-                <!-- Row 2: 6 columns (2 per column of Row 1) -->
-                <div class="bg-logo-cell bg-logo-row2">
-                    <!-- Drop logo <img> or <svg> here -->
-                    <span class="logo-slot-label">logo 04</span>
-                </div>
-                <div class="bg-logo-cell bg-logo-row2">
-                    <!-- Drop logo <img> or <svg> here -->
-                    <span class="logo-slot-label">logo 05</span>
-                </div>
-                <div class="bg-logo-cell bg-logo-row2">
-                    <!-- Drop logo <img> or <svg> here -->
-                    <span class="logo-slot-label">logo 06</span>
-                </div>
-                <div class="bg-logo-cell bg-logo-row2">
-                    <!-- Drop logo <img> or <svg> here -->
-                    <span class="logo-slot-label">logo 07</span>
-                </div>
-                <div class="bg-logo-cell bg-logo-row2">
-                    <!-- Drop logo <img> or <svg> here -->
-                    <span class="logo-slot-label">logo 08</span>
-                </div>
-                <div class="bg-logo-cell bg-logo-row2">
-                    <!-- Drop logo <img> or <svg> here -->
-                    <span class="logo-slot-label">logo 09</span>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- ========================================================
-             03. CRAFT SECTION (Billy Sweeney Style — Full Screen)
+             02. CRAFT SECTION — PINNED PROJECT SPOTLIGHT
+             One scroll timeline drives: counter, image stack, titles.
              ======================================================== -->
         <section class="section section-craft" id="craft">
-            <div class="craft-header-wrap">
-                <header class="section-header">
-                    <span class="section-index">02</span>
-                    <h2 class="section-heading">craft</h2>
-                </header>
+            <div class="craft-stage" id="craftStage">
 
-                <div class="craft-intro">
-                    <p class="section-lead">
-                        From vision and strategy down to pixels and micro-interactions. Craft isn't merely how something looks — it's how thoughtfully it behaves, how cleanly it's built, and how effortlessly it serves people.
+                <!-- Project counter — bottom left, static while pinned -->
+                <div class="craft-counter-wrap">
+                    <span class="craft-counter-label">projects</span>
+                    <p class="craft-counter">
+                        <span class="craft-counter-current" id="craftCurrent">01</span>
+                        <span class="craft-counter-divider">/</span>
+                        <span class="craft-counter-total" id="craftTotal">05</span>
                     </p>
                 </div>
-            </div>
 
-            <div class="craft-grid">
-                
-                <div class="craft-card">
-                    <div class="card-num">01</div>
-                    <h3 class="card-title">Vision & Strategy</h3>
-                    <p class="card-desc">
-                        Understanding the problem space before moving a single vector. Translating abstract goals into pragmatic roadmaps, defining principles, and aligning stakeholders around a cohesive product narrative.
-                    </p>
-                    <div class="card-tags">
-                        <span>Discovery</span>
-                        <span>Problem Framing</span>
-                        <span>Architecture</span>
+                <!-- Static dynamic info pane — left/right text changes, photos scroll -->
+                <div class="craft-info-pane" aria-live="polite">
+                    <span class="craft-info-left" id="craftProjectLabel">Project One</span>
+                    <span class="craft-info-right" id="craftProjectMeta">Placeholder Title</span>
+                </div>
+
+                <!-- Vertical image stack — flows through the center -->
+                <div class="craft-media">
+                    <div class="craft-track" id="craftTrack">
+
+                        <figure class="craft-slide is-active" data-index="0" data-label="Project One" data-meta="Placeholder Title">
+                            <div class="craft-slide-media">
+                                <img
+                                    src="https://picsum.photos/seed/randolf-craft-01/1200/800?grayscale"
+                                    alt="Placeholder image for Project One"
+                                    width="1200" height="800"
+                                    loading="eager" decoding="async">
+                                <span class="craft-slide-index">01</span>
+                            </div>
+                        </figure>
+
+                        <figure class="craft-slide" data-index="1" data-label="Project Two" data-meta="Placeholder Title">
+                            <div class="craft-slide-media">
+                                <img
+                                    src="https://picsum.photos/seed/randolf-craft-02/1200/800?grayscale"
+                                    alt="Placeholder image for Project Two"
+                                    width="1200" height="800"
+                                    loading="eager" decoding="async">
+                                <span class="craft-slide-index">02</span>
+                            </div>
+                        </figure>
+
+                        <figure class="craft-slide" data-index="2" data-label="Project Three" data-meta="Placeholder Title">
+                            <div class="craft-slide-media">
+                                <img
+                                    src="https://picsum.photos/seed/randolf-craft-03/1200/800?grayscale"
+                                    alt="Placeholder image for Project Three"
+                                    width="1200" height="800"
+                                    loading="eager" decoding="async">
+                                <span class="craft-slide-index">03</span>
+                            </div>
+                        </figure>
+
+                        <figure class="craft-slide" data-index="3" data-label="Project Four" data-meta="Placeholder Title">
+                            <div class="craft-slide-media">
+                                <img
+                                    src="https://picsum.photos/seed/randolf-craft-04/1200/800?grayscale"
+                                    alt="Placeholder image for Project Four"
+                                    width="1200" height="800"
+                                    loading="eager" decoding="async">
+                                <span class="craft-slide-index">04</span>
+                            </div>
+                        </figure>
+
+                        <figure class="craft-slide" data-index="4" data-label="Project Five" data-meta="Placeholder Title">
+                            <div class="craft-slide-media">
+                                <img
+                                    src="https://picsum.photos/seed/randolf-craft-05/1200/800?grayscale"
+                                    alt="Placeholder image for Project Five"
+                                    width="1200" height="800"
+                                    loading="eager" decoding="async">
+                                <span class="craft-slide-index">05</span>
+                            </div>
+                        </figure>
+
                     </div>
                 </div>
 
-                <div class="craft-card">
-                    <div class="card-num">02</div>
-                    <h3 class="card-title">Systems & Tokens</h3>
-                    <p class="card-desc">
-                        Building resilient, reusable foundation libraries. Designing with design tokens, strict spacing scales, and scalable component architectures that empower teams to ship faster without losing quality.
-                    </p>
-                    <div class="card-tags">
-                        <span>Figma Variables</span>
-                        <span>Component Sets</span>
-                        <span>Scalability</span>
-                    </div>
-                </div>
-
-                <div class="craft-card">
-                    <div class="card-num">03</div>
-                    <h3 class="card-title">Micro-Interactions & Motion</h3>
-                    <p class="card-desc">
-                        The difference between good and great lives in the details people feel rather than notice. Thoughtful transition curves, spatial continuity, and deliberate feedback that make software feel alive.
-                    </p>
-                    <div class="card-tags">
-                        <span>Fluid Motion</span>
-                        <span>Sensory Feedback</span>
-                        <span>Delight</span>
-                    </div>
-                </div>
-
-                <div class="craft-card">
-                    <div class="card-num">04</div>
-                    <h3 class="card-title">Code Fluency</h3>
-                    <p class="card-desc">
-                        Treating code as a design material. Designing with full awareness of technical constraints, DOM hierarchies, performance budgets, accessibility requirements, and edge cases.
-                    </p>
-                    <div class="card-tags">
-                        <span>Clean Markup</span>
-                        <span>CSS Architecture</span>
-                        <span>Engineers Parity</span>
-                    </div>
-                </div>
+                <!-- Project titles — far right, activated one by one -->
+                <ol class="craft-names" id="craftNames" aria-label="Project titles">
+                    <li class="craft-name is-active" data-index="0">Project One</li>
+                    <li class="craft-name" data-index="1">Project Two</li>
+                    <li class="craft-name" data-index="2">Project Three</li>
+                    <li class="craft-name" data-index="3">Project Four</li>
+                    <li class="craft-name" data-index="4">Project Five</li>
+                </ol>
 
             </div>
         </section>
@@ -295,7 +258,7 @@
             <div class="section-container">
                 
                 <header class="section-header">
-                    <span class="section-index">03</span>
+                    <span class="section-index">02</span>
                     <h2 class="section-heading">values</h2>
                 </header>
 
@@ -351,7 +314,7 @@
             <div class="section-container">
                 
                 <header class="section-header">
-                    <span class="section-index">04</span>
+                    <span class="section-index">03</span>
                     <h2 class="section-heading">contact</h2>
                 </header>
 
@@ -420,6 +383,9 @@
 
     <!-- Lenis Smooth Scroll Library (with fallback in script.js) -->
     <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+    <!-- GSAP + ScrollTrigger (drives the pinned craft spotlight) -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

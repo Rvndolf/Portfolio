@@ -3,7 +3,22 @@
    Buttery-smooth momentum scrolling (no element-level shifting)
    ============================================================ */
 
+if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+}
+
+function resetScrollToIntro() {
+    const navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (navEntry && navEntry.type === 'reload' && window.location.hash) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+}
+
+resetScrollToIntro();
+
 document.addEventListener('DOMContentLoaded', () => {
+    resetScrollToIntro();
 
     // ── 01. Cache Key Elements ──────────────────────────────────
     const sideNavLinks     = document.querySelectorAll('.side-nav .nav-link');
@@ -44,6 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
             currentScrollY = e.scroll;
             updateActiveNav();
         });
+        lenisInstance.scrollTo(0, { immediate: true });
     } else if (!isTouchDevice && !prefersReducedMotion) {
         // Lightweight custom momentum lerp scroller fallback
         window.addEventListener('wheel', (e) => {
@@ -92,6 +108,465 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     requestAnimationFrame(renderLoop);
+
+    // ── 03. Initial Loading Flash & Block Reveal Transition ─────
+    // Sequence on initial open:
+    //  1. Black screen + white text: "Randolf Amaranto" flashes in, then "—" (em dash).
+    //  2. Dark greenish 2x5 blocks wipe in (top & bottom toward center, left to right).
+    //  3. Preloader is dismissed behind the blocks, then blocks split open to reveal index.html.
+    (function initPageLoader() {
+        const preloader = document.getElementById('preloader');
+        const pageTransition = document.getElementById('pageTransition');
+        const nameEl = preloader ? preloader.querySelector('.preloader-name') : null;
+        const dashEl = preloader ? preloader.querySelector('.preloader-dash') : null;
+        const row1Blocks = pageTransition ? Array.from(pageTransition.querySelectorAll('.row-1 .block')) : [];
+        const row2Blocks = pageTransition ? Array.from(pageTransition.querySelectorAll('.row-2 .block')) : [];
+        const allBlocks = [...row1Blocks, ...row2Blocks];
+
+        if (!preloader || !pageTransition || !nameEl || !dashEl || allBlocks.length === 0) {
+            document.documentElement.classList.remove('is-loading');
+            return;
+        }
+
+        // Compensate for the page's custom scrollbar width while overflow is locked
+        // so revealing the scrollbar at the end causes zero horizontal layout shift.
+        function getScrollbarWidth() {
+            if (document.documentElement.scrollHeight <= window.innerHeight) return 0;
+            const probe = document.createElement('div');
+            probe.style.cssText = 'position:fixed;top:-9999px;width:100px;height:100px;overflow-y:scroll;visibility:hidden;pointer-events:none;';
+            document.body.appendChild(probe);
+            const width = probe.offsetWidth - probe.clientWidth;
+            probe.remove();
+            return Math.max(0, width);
+        }
+
+        const compensatedScrollbar = getScrollbarWidth();
+        if (compensatedScrollbar > 0) {
+            document.body.style.paddingRight = `${compensatedScrollbar}px`;
+        }
+
+        if (lenisInstance) {
+            lenisInstance.stop();
+        }
+
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const hasMotion = typeof window.Motion !== 'undefined' && typeof window.Motion.animate === 'function';
+        const CURTAIN_EASE = [0.76, 0, 0.24, 1];
+        const CURTAIN_CSS_EASE = 'cubic-bezier(0.76, 0, 0.24, 1)';
+        const INTRO_EASE = [0.16, 1, 0.3, 1];
+        const INTRO_CSS_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+        const SLOT_EASE = [0.16, 1.04, 0.3, 1];
+        const SLOT_CSS_EASE = 'cubic-bezier(0.16, 1.04, 0.3, 1)';
+
+        if (!prefersReducedMotion) {
+            document.documentElement.classList.add('intro-pending');
+        }
+
+        function finishLoader() {
+            allBlocks.forEach((b) => { b.style.visibility = 'hidden'; });
+            preloader.remove();
+            pageTransition.remove();
+            document.documentElement.classList.remove('is-loading');
+            if (compensatedScrollbar > 0) {
+                document.body.style.paddingRight = '';
+            }
+
+            if (lenisInstance) {
+                lenisInstance.start();
+                if (typeof lenisInstance.resize === 'function') {
+                    lenisInstance.resize();
+                }
+            }
+
+            // Let scroll-driven sections re-measure once the page is interactive
+            window.dispatchEvent(new Event('site:loader-complete'));
+        }
+
+        function animateStaggerSlideUp(elements, { yOffset, durationSec, staggerSec, startDelaySec = 0 }) {
+            if (!elements || elements.length === 0) return Promise.resolve();
+
+            elements.forEach((el) => {
+                el.style.opacity = '0';
+                el.style.transform = `translateY(${yOffset}px)`;
+            });
+
+            const animPromise = (hasMotion && typeof window.Motion.stagger === 'function')
+                ? window.Motion.animate(
+                    elements,
+                    { opacity: [0, 1], y: [yOffset, 0] },
+                    {
+                        duration: durationSec,
+                        delay: window.Motion.stagger(staggerSec, { startDelay: startDelaySec }),
+                        ease: INTRO_EASE
+                    }
+                ).finished
+                : Promise.all(
+                    elements.map((el, index) =>
+                        el.animate(
+                            [
+                                { opacity: 0, transform: `translateY(${yOffset}px)` },
+                                { opacity: 1, transform: 'translateY(0)' }
+                            ],
+                            {
+                                duration: durationSec * 1000,
+                                delay: (startDelaySec + index * staggerSec) * 1000,
+                                easing: INTRO_CSS_EASE,
+                                fill: 'both'
+                            }
+                        ).finished
+                    )
+                );
+
+            return animPromise.finally(() => {
+                elements.forEach((el) => {
+                    el.style.opacity = '';
+                    el.style.transform = '';
+                });
+            });
+        }
+
+        function animateNavbarSlotMachine() {
+            const sideNav = document.getElementById('sideNav');
+            const navLinks = sideNav ? Array.from(sideNav.querySelectorAll('.nav-link')) : [];
+            const promises = [];
+
+            if (sideNav && navLinks.length > 0 && getComputedStyle(sideNav).display !== 'none') {
+                const labels = navLinks.map((link) => {
+                    const span = link.querySelector('.nav-label');
+                    return span ? span.textContent.trim() : link.textContent.trim();
+                });
+                const maxWidth = Math.ceil(
+                    Math.max(...navLinks.map((link) => link.getBoundingClientRect().width))
+                ) + 2;
+
+                navLinks.forEach((link, idx) => {
+                    const finalLabel = labels[idx];
+                    const rowHeight = Math.max(16, Math.round(link.getBoundingClientRect().height));
+                    const stops = 5 + idx;
+
+                    link.classList.add('is-spinning');
+                    link.style.height = `${rowHeight}px`;
+                    link.style.minWidth = `${maxWidth}px`;
+
+                    const reel = document.createElement('span');
+                    reel.className = 'nav-reel';
+                    reel.setAttribute('aria-hidden', 'true');
+
+                    // Index 0 (resting at y=0) is the link's true label;
+                    // rows 1..stops spin downward through the masked window first.
+                    for (let s = 0; s <= stops; s++) {
+                        const item = document.createElement('span');
+                        item.className = s === 0 ? 'nav-reel-item' : 'nav-reel-item nav-reel-item--spin';
+                        item.textContent = s === 0
+                            ? finalLabel
+                            : labels[(idx + s) % labels.length];
+                        item.style.height = `${rowHeight}px`;
+                        item.style.lineHeight = `${rowHeight}px`;
+                        reel.appendChild(item);
+                    }
+
+                    const startY = -(stops * rowHeight);
+                    reel.style.opacity = '0';
+                    reel.style.transform = `translateY(${startY}px)`;
+                    link.appendChild(reel);
+
+                    const durationSec = 0.95 + idx * 0.14;
+                    const delaySec = idx * 0.085;
+
+                    const spinDone = hasMotion
+                        ? Promise.all([
+                            window.Motion.animate(
+                                reel,
+                                { opacity: [0, 1] },
+                                { duration: 0.22, delay: delaySec, ease: 'easeOut' }
+                            ).finished,
+                            window.Motion.animate(
+                                reel,
+                                { y: [startY, 0] },
+                                { duration: durationSec, delay: delaySec, ease: SLOT_EASE }
+                            ).finished
+                        ])
+                        : Promise.all([
+                            reel.animate(
+                                [{ opacity: 0 }, { opacity: 1 }],
+                                { duration: 220, delay: delaySec * 1000, easing: 'ease-out', fill: 'both' }
+                            ).finished,
+                            reel.animate(
+                                [
+                                    { transform: `translateY(${startY}px)` },
+                                    { transform: 'translateY(0)' }
+                                ],
+                                {
+                                    duration: durationSec * 1000,
+                                    delay: delaySec * 1000,
+                                    easing: SLOT_CSS_EASE,
+                                    fill: 'both'
+                                }
+                            ).finished
+                        ]);
+
+                    promises.push(
+                        spinDone.finally(() => {
+                            reel.remove();
+                            link.classList.remove('is-spinning');
+                            link.style.height = '';
+                            link.style.minWidth = '';
+                        })
+                    );
+                });
+            }
+
+            if (mobileToggle && getComputedStyle(mobileToggle).display !== 'none') {
+                mobileToggle.style.opacity = '0';
+                mobileToggle.style.transform = 'translateY(-16px) rotate(-180deg)';
+                const toggleAnim = hasMotion
+                    ? window.Motion.animate(
+                        mobileToggle,
+                        { opacity: [0, 1], y: [-16, 0], rotate: [-180, 0] },
+                        { duration: 0.85, ease: SLOT_EASE }
+                    ).finished
+                    : mobileToggle.animate(
+                        [
+                            { opacity: 0, transform: 'translateY(-16px) rotate(-180deg)' },
+                            { opacity: 1, transform: 'translateY(0) rotate(0deg)' }
+                        ],
+                        { duration: 850, easing: SLOT_CSS_EASE, fill: 'both' }
+                    ).finished;
+                promises.push(
+                    toggleAnim.finally(() => {
+                        mobileToggle.style.opacity = '';
+                        mobileToggle.style.transform = '';
+                    })
+                );
+            }
+
+            return Promise.all(promises);
+        }
+
+        async function playEntranceAnimations() {
+            const tabs = Array.from(audienceTabs);
+            const activeWords = Array.from(
+                document.querySelectorAll('#intro .audience-pane.active .intro-headline .hl-word')
+            );
+            const audienceDisplay = document.getElementById('audienceDisplay');
+            const headlineTargets = activeWords.length > 0
+                ? activeWords
+                : (audienceDisplay ? [audienceDisplay] : []);
+
+            try {
+                // Prepare initial hidden positions before lifting intro-pending opacity rules
+                tabs.forEach((el) => {
+                    el.style.opacity = '0';
+                    el.style.transform = 'translateY(24px)';
+                });
+                headlineTargets.forEach((el) => {
+                    el.style.opacity = '0';
+                    el.style.transform = 'translateY(30px)';
+                });
+
+                document.documentElement.classList.replace('intro-pending', 'intro-animating');
+
+                await Promise.all([
+                    animateStaggerSlideUp(tabs, {
+                        yOffset: 24,
+                        durationSec: 0.78,
+                        staggerSec: 0.08,
+                        startDelaySec: 0
+                    }),
+                    animateStaggerSlideUp(headlineTargets, {
+                        yOffset: 30,
+                        durationSec: 0.85,
+                        staggerSec: 0.032,
+                        startDelaySec: 0.16
+                    }),
+                    animateNavbarSlotMachine()
+                ]);
+            } catch (err) {
+                console.error('Post-load entrance animation error:', err);
+            } finally {
+                tabs.forEach((el) => {
+                    el.style.opacity = '';
+                    el.style.transform = '';
+                });
+                headlineTargets.forEach((el) => {
+                    el.style.opacity = '';
+                    el.style.transform = '';
+                });
+                document.documentElement.classList.remove('intro-pending', 'intro-animating');
+            }
+        }
+
+        // Respect reduced motion: brief non-flashing reveal without curtain sweep
+        if (prefersReducedMotion) {
+            nameEl.style.opacity = '1';
+            dashEl.style.opacity = '1';
+            pageTransition.style.display = 'none';
+
+            wait(220).then(() => {
+                const fadeAnim = hasMotion
+                    ? window.Motion.animate(preloader, { opacity: 0 }, { duration: 0.2, ease: 'easeOut' }).finished
+                    : preloader.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).finished;
+                return fadeAnim.catch(() => {});
+            }).finally(finishLoader);
+            return;
+        }
+
+        function animateFlashElement(el, motionKeyframes, waapiKeyframes, durationSec) {
+            if (hasMotion) {
+                return window.Motion.animate(el, motionKeyframes, {
+                    duration: durationSec,
+                    times: [0, 0.24, 0.54, 1],
+                    ease: 'easeOut'
+                }).finished.then(() => {
+                    el.style.opacity = '1';
+                    el.style.transform = 'none';
+                });
+            }
+            return el.animate(waapiKeyframes, {
+                duration: durationSec * 1000,
+                easing: 'ease-out',
+                fill: 'forwards'
+            }).finished.then(() => {
+                el.style.opacity = '1';
+                el.style.transform = 'none';
+            });
+        }
+
+        function animateRowBlocks(blocks, fromScaleY, toScaleY, durationSec, staggerSec) {
+            if (hasMotion && typeof window.Motion.stagger === 'function') {
+                return window.Motion.animate(
+                    blocks,
+                    { scaleY: [fromScaleY, toScaleY] },
+                    {
+                        duration: durationSec,
+                        delay: window.Motion.stagger(staggerSec),
+                        ease: CURTAIN_EASE
+                    }
+                ).finished;
+            }
+            return Promise.all(
+                blocks.map((block, index) =>
+                    block.animate(
+                        [
+                            { transform: `scaleY(${fromScaleY})` },
+                            { transform: `scaleY(${toScaleY})` }
+                        ],
+                        {
+                            duration: durationSec * 1000,
+                            delay: index * staggerSec * 1000,
+                            easing: CURTAIN_CSS_EASE,
+                            fill: 'forwards'
+                        }
+                    ).finished
+                )
+            );
+        }
+
+        function animateTransition() {
+            allBlocks.forEach((block) => {
+                block.style.visibility = 'visible';
+                block.style.transform = 'scaleY(0)';
+            });
+            return Promise.all([
+                animateRowBlocks(row1Blocks, 0, 1, 0.72, 0.075),
+                animateRowBlocks(row2Blocks, 0, 1, 0.72, 0.075)
+            ]).then(() => {
+                allBlocks.forEach((block) => {
+                    block.style.transform = 'scaleY(1)';
+                });
+            });
+        }
+
+        const REVEAL_DURATION_SEC = 0.9;
+        const REVEAL_STAGGER_SEC = 0.09;
+
+        function revealTransition() {
+            allBlocks.forEach((block) => {
+                block.style.visibility = 'visible';
+                block.style.transform = 'scaleY(1)';
+            });
+            return Promise.all([
+                animateRowBlocks(row1Blocks, 1, 0, REVEAL_DURATION_SEC, REVEAL_STAGGER_SEC),
+                animateRowBlocks(row2Blocks, 1, 0, REVEAL_DURATION_SEC, REVEAL_STAGGER_SEC)
+            ]).then(() => {
+                allBlocks.forEach((block) => {
+                    block.style.transform = 'scaleY(0)';
+                    block.style.visibility = 'hidden';
+                });
+            });
+        }
+
+        async function runLoaderSequence() {
+            let entranceStarted = false;
+            let entrancePromise = null;
+
+            const startEntranceOnce = () => {
+                if (!entranceStarted) {
+                    entranceStarted = true;
+                    entrancePromise = playEntranceAnimations();
+                }
+                return entrancePromise;
+            };
+
+            try {
+                // Wait briefly for web fonts so the name renders crisp without FOUT
+                if (document.fonts && document.fonts.ready) {
+                    await Promise.race([document.fonts.ready, wait(300)]);
+                }
+                await wait(60);
+
+                // 1. Flash "Randolf Amaranto" first
+                await animateFlashElement(
+                    nameEl,
+                    { opacity: [0, 1, 0.14, 1], y: [6, 0, 0, 0] },
+                    [
+                        { opacity: 0, transform: 'translateY(6px)', offset: 0 },
+                        { opacity: 1, transform: 'translateY(0)', offset: 0.24 },
+                        { opacity: 0.14, transform: 'translateY(0)', offset: 0.54 },
+                        { opacity: 1, transform: 'translateY(0)', offset: 1 }
+                    ],
+                    0.42
+                );
+
+                await wait(90);
+
+                // 2. Flash the Em dash "—" right after the name
+                await animateFlashElement(
+                    dashEl,
+                    { opacity: [0, 1, 0.14, 1], scaleX: [0.3, 1, 1, 1] },
+                    [
+                        { opacity: 0, transform: 'scaleX(0.3)', offset: 0 },
+                        { opacity: 1, transform: 'scaleX(1)', offset: 0.24 },
+                        { opacity: 0.14, transform: 'scaleX(1)', offset: 0.54 },
+                        { opacity: 1, transform: 'scaleX(1)', offset: 1 }
+                    ],
+                    0.36
+                );
+
+                await wait(280);
+
+                // 3. Dark greenish blocks sweep over the black screen
+                await animateTransition();
+
+                // 4. Dismiss preloader behind the curtain, split blocks open to reveal HTML,
+                //    and launch navbar + intro entrance when reveal is 70% complete
+                preloader.style.display = 'none';
+                await wait(60);
+                const revealTotalMs = (REVEAL_DURATION_SEC + Math.max(0, row1Blocks.length - 1) * REVEAL_STAGGER_SEC) * 1000;
+                const revealPromise = revealTransition();
+                wait(Math.round(revealTotalMs * 0.7)).then(startEntranceOnce);
+                await revealPromise;
+            } catch (err) {
+                console.error('Page loader transition error:', err);
+            } finally {
+                finishLoader();
+            }
+
+            await startEntranceOnce();
+        }
+
+        runLoaderSequence();
+    })();
 
     // ── 04. Smooth Navigation Scroll Handler ─────────────────────
     function smoothScrollTo(targetSelector) {
@@ -146,8 +621,12 @@ document.addEventListener('DOMContentLoaded', () => {
         let activeSectionId = 'intro';
 
         sections.forEach(section => {
-            const sectionTop = section.offsetTop;
-            const sectionHeight = section.offsetHeight;
+            // GSAP wraps pinned sections in a .pin-spacer; measure the spacer
+            // so the nav stays in sync with the real scroll range.
+            const spacer = section.parentElement;
+            const isPinned = spacer && spacer.classList.contains('pin-spacer');
+            const sectionTop = isPinned ? spacer.offsetTop : section.offsetTop;
+            const sectionHeight = isPinned ? spacer.offsetHeight : section.offsetHeight;
 
             if (scrollPosition >= sectionTop && scrollPosition < (sectionTop + sectionHeight)) {
                 activeSectionId = section.getAttribute('id');
@@ -408,190 +887,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     })();
 
-    // ── 09. Background Reveal — Video First, Scroll-Linked Side Glide + Original Lead Fill ─
-    //
-    //  1. Video frame is the FIRST element visible, centered & larger.
-    //  2. As user scrolls into #background (p: 0 -> 0.80), the video glides
-    //     smoothly to the right and sizes down to scale(1).
-    //  3. Once the video clears to the side (p >= 0.82), .bg-text-revealed
-    //     reveals .background-left, .section-header (h2), and .background-matrix,
-    //     and .bl-animate runs the ~5s letter-by-letter opacity fill.
-    //  Respects prefers-reduced-motion.
-    //
-    (function initBackgroundReveal() {
-        const bgSection = document.getElementById('background');
-        if (!bgSection || prefersReducedMotion) return;
-
-        const bgBody   = bgSection.querySelector('.background-body');
-        const bgRight  = bgSection.querySelector('.background-right');
-        const videoEl  = bgSection.querySelector('.video-placeholder');
-        const leadEl   = bgSection.querySelector('.background-lead');
-        if (!bgBody || !bgRight || !videoEl || !leadEl) return;
-
-        // 1. Split .background-lead into individual letter <span>s (5s sweep, 900ms per char)
-        const rawText = leadEl.textContent.trim();
-        const totalChars = rawText.replace(/\s/g, '').length;
-        const TOTAL_DURATION_MS = 5000;
-        const CHAR_FADE_MS      = 900;
-
-        const fragment = document.createDocumentFragment();
-        let charIdx = 0;
-
-        for (let i = 0; i < rawText.length; i++) {
-            const ch = rawText[i];
-            if (/\s/.test(ch)) {
-                fragment.appendChild(document.createTextNode(ch));
-            } else {
-                const span = document.createElement('span');
-                span.textContent = ch;
-                span.className = 'bl-char';
-                const delay = (charIdx / Math.max(totalChars - 1, 1)) * (TOTAL_DURATION_MS - CHAR_FADE_MS);
-                span.style.transitionDelay = `${delay.toFixed(0)}ms`;
-                fragment.appendChild(span);
-                charIdx++;
-            }
-        }
-
-        leadEl.textContent = '';
-        leadEl.appendChild(fragment);
-
-        // 2. Compute center-to-right video geometry (parent containers never transform)
-        let startX = 0;
-        let startY = 0;
-        let startScale = 1.44;
-
-        function computeStartGeometry() {
-            const rightRect = bgRight.getBoundingClientRect();
-            if (!rightRect.width) return;
-
-            const screenW = document.documentElement.clientWidth || window.innerWidth;
-
-            if (window.innerWidth <= 768) {
-                startX = (screenW / 2) - (rightRect.left + rightRect.width / 2);
-                startY = 0;
-                startScale = 1.06;
-            } else {
-                // Center horizontally on the full screen (viewport), not the offset .background-body
-                const screenCenterX = screenW / 2;
-                const rightCenterX  = rightRect.left + rightRect.width / 2;
-                startX = screenCenterX - rightCenterX;
-                startY = -36; // slight optical lift while hidden h2 space is empty
-                startScale = Math.min(1.50, Math.max(1.25, (screenW * 0.56) / rightRect.width));
-            }
-        }
-
-        // 3. Scroll progress (0 as section enters -> 1 when scrolled into #background)
-        let targetP = 0;
-        let currentP = 0;
-        let rafId = null;
-        let textRevealed = false;
-        let isComplete = false;
-
-        function computeTargetProgress() {
-            if (isComplete) return;
-            const secRect = bgSection.getBoundingClientRect();
-            const viewH   = window.innerHeight || 900;
-
-            const startTop = viewH * 0.74;
-            const endTop   = Math.max(40, viewH * 0.08);
-            const raw      = (startTop - secRect.top) / Math.max(startTop - endTop, 1);
-            const clamped  = Math.max(0, Math.min(1, raw));
-
-            // Once text has begun revealing, lock forward progress so scrolling up never replays/reverses it
-            targetP = textRevealed ? Math.max(targetP, clamped) : clamped;
-        }
-
-        function applyProgress(p) {
-            // Video finishes moving & sizing down by p = 0.65 (clear of left column quickly)
-            const vLinear = Math.min(1, p / 0.65);
-            const vEase   = vLinear < 0.5
-                ? 4 * vLinear * vLinear * vLinear
-                : 1 - Math.pow(-2 * vLinear + 2, 3) / 2;
-
-            const x = startX * (1 - vEase);
-            const y = startY * (1 - vEase);
-            const s = 1 + (startScale - 1) * (1 - vEase);
-            const shadowAlpha = 0.75 * (1 - vEase);
-
-            videoEl.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
-            videoEl.style.boxShadow = shadowAlpha > 0.01
-                ? `0 ${(32 * (1 - vEase)).toFixed(1)}px ${(80 * (1 - vEase)).toFixed(1)}px rgba(0, 0, 0, ${shadowAlpha.toFixed(3)})`
-                : 'none';
-
-            // Reveal h2 heading, lead p, and matrix right as video clears to the side (p >= 0.58)
-            if (p >= 0.58 && !textRevealed) {
-                textRevealed = true;
-                bgSection.classList.add('bg-text-revealed');
-                leadEl.classList.add('bl-animate');
-            }
-
-            // Once video has fully landed on the right & text is revealed, lock final state permanently
-            if (textRevealed && p >= 0.65 && !isComplete) {
-                isComplete = true;
-                videoEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
-                videoEl.style.boxShadow = 'none';
-                window.removeEventListener('resize', onResize);
-                window.removeEventListener('scroll', onScroll);
-                if (lenisInstance && typeof lenisInstance.off === 'function') {
-                    lenisInstance.off('scroll', onScroll);
-                }
-            }
-        }
-
-        function tick() {
-            if (isComplete) {
-                rafId = null;
-                return;
-            }
-            const diff = targetP - currentP;
-            if (Math.abs(diff) <= 0.0005) {
-                currentP = targetP;
-                applyProgress(currentP);
-                rafId = null;
-                return;
-            }
-            // Responsive gentle damping so wheel ticks feel silky-smooth
-            currentP += diff * 0.16;
-            applyProgress(currentP);
-            if (!isComplete) {
-                rafId = requestAnimationFrame(tick);
-            } else {
-                rafId = null;
-            }
-        }
-
-        function onScroll() {
-            if (isComplete) return;
-            computeTargetProgress();
-            if (!rafId && Math.abs(targetP - currentP) > 0.0005) {
-                rafId = requestAnimationFrame(tick);
-            }
-        }
-
-        function onResize() {
-            if (isComplete) return;
-            computeStartGeometry();
-            computeTargetProgress();
-            currentP = targetP;
-            applyProgress(currentP);
-        }
-
-        // Initial setup (snap immediately to current scroll position without flash)
-        bgSection.classList.add('bg-anim-setup');
-        computeStartGeometry();
-        computeTargetProgress();
-        currentP = targetP;
-        applyProgress(currentP);
-
-        window.addEventListener('resize', onResize, { passive: true });
-        window.addEventListener('scroll', onScroll, { passive: true });
-        if (lenisInstance) {
-            lenisInstance.on('scroll', onScroll);
-        }
-        window.addEventListener('load', onResize, { once: true });
-    })();
-
-    // ── 10. Copy Email to Clipboard Feature ─────────────────────
+    // ── 09. Copy Email to Clipboard Feature ─────────────────────
     if (copyEmailBtn && copyToast) {
         copyEmailBtn.addEventListener('click', async () => {
             const emailAddress = 'hello@randolfamaranto.com';
@@ -632,5 +928,163 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // ── 10. Craft — Pinned Project Spotlight ────────────────────
+    //
+    //  One pinned ScrollTrigger drives three moving parts in sync:
+    //   · the project counter (bottom left)
+    //   · the vertical image stack (center)
+    //   · the project titles (far right)
+    //
+    (function initCraftSpotlight() {
+        const section = document.getElementById('craft');
+        if (!section) return;
+
+        const stage = document.getElementById('craftStage');
+        const track = document.getElementById('craftTrack');
+        const names = document.getElementById('craftNames');
+        const currentEl = document.getElementById('craftCurrent');
+        const totalEl = document.getElementById('craftTotal');
+        const projectLabelEl = document.getElementById('craftProjectLabel');
+        const projectMetaEl = document.getElementById('craftProjectMeta');
+        if (!stage || !track) return;
+
+        const slides = Array.from(track.querySelectorAll('.craft-slide'));
+        const images = slides.map((slide) => slide.querySelector('.craft-slide-media')).filter(Boolean);
+        const titles = names ? Array.from(names.querySelectorAll('.craft-name')) : [];
+        const total = Math.min(slides.length, images.length);
+        if (total === 0) return;
+
+        if (totalEl) totalEl.textContent = String(total).padStart(2, '0');
+
+        const gsapLib = window.gsap;
+        const ScrollTriggerLib = window.ScrollTrigger;
+
+        // No motion, or the CDN failed: keep the readable static layout.
+        if (prefersReducedMotion || !gsapLib || !ScrollTriggerLib) {
+            section.classList.add('is-static');
+            return;
+        }
+
+        section.classList.add('is-spotlight');
+        gsapLib.registerPlugin(ScrollTriggerLib);
+        gsapLib.ticker.lagSmoothing(0);
+
+        const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+        const pad = (value) => String(value).padStart(2, '0');
+
+        let stageHeight = 0;
+        let centerLine = 0;
+        let startY = 0;
+        let endY = 0;
+        let namesTravel = 0;
+        let imageCenters = [];
+        let activeIndex = 0;
+
+        function measure() {
+            stageHeight = stage.clientHeight || window.innerHeight;
+            centerLine = stageHeight * 0.47;
+
+            // Measure with the track reset so its current transform cannot skew it.
+            const previousTransform = track.style.transform;
+            track.style.transform = 'translate3d(-50%, 0px, 0px)';
+            const trackRect = track.getBoundingClientRect();
+            imageCenters = images.map((image) => {
+                const rect = image.getBoundingClientRect();
+                return (rect.top - trackRect.top) + rect.height / 2;
+            });
+            track.style.transform = previousTransform;
+
+            startY = centerLine - (imageCenters[0] || 0);
+            endY = centerLine - (imageCenters[imageCenters.length - 1] || 0);
+
+            if (names && titles.length) {
+                const namesHeight = names.offsetHeight;
+                const namesBottom = parseFloat(window.getComputedStyle(names).bottom) || 0;
+                const topInset = Math.max(48, stageHeight * 0.09);
+                namesTravel = Math.max(0, stageHeight - namesHeight - namesBottom - topInset);
+            }
+        }
+
+        function render(progress) {
+            const p = clamp(progress, 0, 1);
+            const y = startY + (endY - startY) * p;
+            track.style.transform = `translate3d(-50%, ${y.toFixed(2)}px, 0)`;
+
+            // Whichever project image is nearest the center line owns the state.
+            let nearest = activeIndex;
+            let nearestDistance = Infinity;
+            for (let i = 0; i < total; i++) {
+                const imageCenter = y + imageCenters[i];
+                const distance = Math.abs(imageCenter - centerLine);
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearest = i;
+                }
+            }
+
+            if (nearest !== activeIndex) {
+                activeIndex = nearest;
+                slides.forEach((slide, i) => slide.classList.toggle('is-active', i === nearest));
+                titles.forEach((title, i) => title.classList.toggle('is-active', i === nearest));
+                const activeSlide = slides[nearest];
+                if (projectLabelEl) projectLabelEl.textContent = activeSlide.dataset.label || '';
+                if (projectMetaEl) projectMetaEl.textContent = activeSlide.dataset.meta || '';
+            }
+            if (currentEl) currentEl.textContent = pad(activeIndex + 1);
+
+            // Each right-side title climbs through its own slice of the timeline.
+            if (titles.length) {
+                const slice = 1 / total;
+                for (let i = 0; i < titles.length; i++) {
+                    const local = clamp((p - i * slice) / slice, 0, 1);
+                    titles[i].style.transform = `translate3d(0, ${(-local * namesTravel).toFixed(2)}px, 0)`;
+                }
+            }
+        }
+
+        measure();
+        if (projectLabelEl) projectLabelEl.textContent = slides[0].dataset.label || '';
+        if (projectMetaEl) projectMetaEl.textContent = slides[0].dataset.meta || '';
+        render(0);
+
+        const trigger = ScrollTriggerLib.create({
+            trigger: section,
+            start: 'top top',
+            end: () => '+=' + Math.round(window.innerHeight * Math.max(2.5, total * 0.85)),
+            pin: true,
+            pinSpacing: true,
+            scrub: 0.8,
+            anticipatePin: 0,
+            fastScrollEnd: false,
+            preventOverlaps: true,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => { render(self.progress); },
+            onRefresh: (self) => {
+                measure();
+                render(self.progress);
+            }
+        });
+
+        // Keep ScrollTrigger locked to Lenis (single RAF owner).
+        if (lenisInstance && typeof lenisInstance.on === 'function') {
+            lenisInstance.on('scroll', ScrollTriggerLib.update);
+        }
+
+        window.addEventListener('site:loader-complete', () => ScrollTriggerLib.refresh());
+        window.addEventListener('load', () => ScrollTriggerLib.refresh());
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => ScrollTriggerLib.refresh());
+        }
+
+        requestAnimationFrame(() => {
+            measure();
+            render(smoothProgress);
+            ScrollTriggerLib.refresh();
+        });
+
+        // Keep a reference for debugging without affecting the page.
+        section._craftTrigger = trigger;
+    })();
 
 });
