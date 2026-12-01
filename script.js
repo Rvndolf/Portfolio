@@ -190,19 +190,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 el.style.transform = `translateY(${yOffset}px)`;
             });
 
+            const waapiAnims = [];
+            const motionControls = [];
+
             const animPromise = (hasMotion && typeof window.Motion.stagger === 'function')
-                ? window.Motion.animate(
-                    elements,
-                    { opacity: [0, 1], y: [yOffset, 0] },
-                    {
-                        duration: durationSec,
-                        delay: window.Motion.stagger(staggerSec, { startDelay: startDelaySec }),
-                        ease: INTRO_EASE
-                    }
-                ).finished
+                ? (() => {
+                    const ctrl = window.Motion.animate(
+                        elements,
+                        { opacity: [0, 1], y: [yOffset, 0] },
+                        {
+                            duration: durationSec,
+                            delay: window.Motion.stagger(staggerSec, { startDelay: startDelaySec }),
+                            ease: INTRO_EASE
+                        }
+                    );
+                    motionControls.push(ctrl);
+                    return ctrl.finished;
+                })()
                 : Promise.all(
-                    elements.map((el, index) =>
-                        el.animate(
+                    elements.map((el, index) => {
+                        const anim = el.animate(
                             [
                                 { opacity: 0, transform: `translateY(${yOffset}px)` },
                                 { opacity: 1, transform: 'translateY(0)' }
@@ -213,14 +220,26 @@ document.addEventListener('DOMContentLoaded', () => {
                                 easing: INTRO_CSS_EASE,
                                 fill: 'both'
                             }
-                        ).finished
-                    )
+                        );
+                        waapiAnims.push(anim);
+                        return anim.finished;
+                    })
                 );
 
             return animPromise.finally(() => {
                 elements.forEach((el) => {
                     el.style.opacity = '';
                     el.style.transform = '';
+                });
+                // Cancel filling animations so they don't override later inline transforms (e.g. X parallax)
+                waapiAnims.forEach((anim) => {
+                    try { anim.cancel(); } catch (_) {}
+                });
+                motionControls.forEach((ctrl) => {
+                    try {
+                        if (typeof ctrl.cancel === 'function') ctrl.cancel();
+                        else if (typeof ctrl.stop === 'function') ctrl.stop();
+                    } catch (_) {}
                 });
             });
         }
@@ -324,18 +343,22 @@ document.addEventListener('DOMContentLoaded', () => {
                         mobileToggle,
                         { opacity: [0, 1], y: [-16, 0], rotate: [-180, 0] },
                         { duration: 0.85, ease: SLOT_EASE }
-                    ).finished
+                    )
                     : mobileToggle.animate(
                         [
                             { opacity: 0, transform: 'translateY(-16px) rotate(-180deg)' },
                             { opacity: 1, transform: 'translateY(0) rotate(0deg)' }
                         ],
                         { duration: 850, easing: SLOT_CSS_EASE, fill: 'both' }
-                    ).finished;
+                    );
                 promises.push(
-                    toggleAnim.finally(() => {
+                    toggleAnim.finished.finally(() => {
                         mobileToggle.style.opacity = '';
                         mobileToggle.style.transform = '';
+                        try {
+                            if (typeof toggleAnim.cancel === 'function') toggleAnim.cancel();
+                            else if (typeof toggleAnim.stop === 'function') toggleAnim.stop();
+                        } catch (_) {}
                     })
                 );
             }
@@ -393,6 +416,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     el.style.transform = '';
                 });
                 document.documentElement.classList.remove('intro-pending', 'intro-animating');
+                window.dispatchEvent(new Event('site:entrance-complete'));
             }
         }
 
@@ -868,12 +892,12 @@ document.addEventListener('DOMContentLoaded', () => {
             applyParallax(window.pageYOffset);
         }
 
-        // Hook into Lenis scroll events if available, else native scroll
+        // Hook into Lenis scroll events (when active) plus native scroll & entrance completion
         if (lenisInstance) {
             lenisInstance.on('scroll', (e) => applyParallax(e.scroll));
-        } else {
-            window.addEventListener('scroll', () => applyParallax(window.pageYOffset), { passive: true });
         }
+        window.addEventListener('scroll', () => applyParallax(window.pageYOffset), { passive: true });
+        window.addEventListener('site:entrance-complete', () => applyParallax(window.pageYOffset));
 
         // Initial apply
         applyParallax(window.pageYOffset);
@@ -1079,7 +1103,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         requestAnimationFrame(() => {
             measure();
-            render(smoothProgress);
+            render(trigger ? trigger.progress : 0);
             ScrollTriggerLib.refresh();
         });
 

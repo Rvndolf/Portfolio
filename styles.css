@@ -755,23 +755,6 @@ html.intro-animating .mobile-toggle {
     filter: grayscale(1) contrast(1.03);
 }
 
-.craft-slide-index {
-    position: absolute;
-    top: 14px;
-    left: 14px;
-    z-index: 1;
-    padding: 4px 7px;
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.12em;
-    color: #ffffff;
-    background: rgba(0, 0, 0, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 2px;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-}
-
 /* Base/fallback captions hidden; info lives in static pane in spotlight */
 .craft-slide-caption {
     display: none;
@@ -779,6 +762,8 @@ html.intro-animating .mobile-toggle {
 
 .craft-info-pane {
     display: none;
+    font-family: var(--font-sf-pro);
+    font-style: italic;
 }
 
 .craft-names {
@@ -790,7 +775,7 @@ html.intro-animating .mobile-toggle {
 }
 
 .craft-name {
-    font-family: var(--font-heading);
+    font-family: var(--font-sf-pro);
     font-size: 0.9375rem;
     font-weight: 500;
     letter-spacing: -0.01em;
@@ -812,7 +797,7 @@ html.intro-animating .mobile-toggle {
 }
 
 .craft-name {
-    font-family: var(--font-heading);
+    font-family: var(--font-sf-pro);
     font-size: 0.9375rem;
     font-weight: 500;
     letter-spacing: -0.01em;
@@ -880,7 +865,8 @@ html.intro-animating .mobile-toggle {
 .is-spotlight .craft-info-right {
     position: absolute;
     top: 0;
-    font-family: var(--font-mono);
+    font-family: var(--font-sf-pro);
+    font-style: italic;
     font-size: 0.6875rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
