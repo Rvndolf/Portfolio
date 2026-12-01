@@ -18,7 +18,7 @@
     --border-subtle: #1c1c1c;
     --border-mid: #262626;
     --border-active: #ffffff;
-    --transition-green: #163f2c;
+    --transition-green: #556b2f;
 
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-heading: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -141,12 +141,12 @@ html.is-loading body {
     transform-origin: left center;
 }
 
-/* 2x5 Dark Greenish Block Curtain Transition */
+/* 2x5 Olive Green Block Curtain Transition */
 .transition {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100vw;
+    width: 100%;
     height: 100vh;
     height: 100dvh;
     z-index: 9999;
@@ -956,49 +956,98 @@ html.intro-animating .mobile-toggle {
 /* ============================================================
    04. VALUES SECTION
    ============================================================ */
-.values-intro {
-    margin-bottom: clamp(44px, 6vh, 64px);
+.section-values {
+    width: 100%;
+    position: relative;
 }
 
-.values-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1px;
-    background-color: var(--border-subtle);
-    border: 1px solid var(--border-subtle);
+.values-stage {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 clamp(24px, 5vw, 72px);
 }
 
-.value-block {
-    background-color: var(--bg-black);
-    padding: clamp(28px, 3.5vw, 44px);
-    transition: background-color 0.25s ease;
+@media (min-width: 1024px) {
+    .values-stage {
+        padding-left: clamp(120px, 12vw, 172px);
+        padding-right: clamp(24px, 4vw, 64px);
+    }
 }
 
-.value-block:hover {
-    background-color: var(--bg-card-hover);
+.values-list {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(96px, 16vh, 180px);
 }
 
-.value-index {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    display: block;
-    margin-bottom: 20px;
+.value-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(18px, 2.6vh, 28px);
+    width: 100%;
 }
 
-.value-name {
+.value-item:nth-child(odd) {
+    align-items: flex-start;
+    text-align: left;
+}
+
+.value-item:nth-child(even) {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.value-hero {
     font-family: var(--font-heading);
-    font-size: 1.25rem;
+    font-size: clamp(2.25rem, 6.2vw, 6.25rem);
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.04em;
+    line-height: 0.96;
     color: #ffffff;
-    margin-bottom: 14px;
+    text-transform: uppercase;
+    transition: opacity 0.22s ease;
 }
 
 .value-detail {
-    font-size: 0.9375rem;
-    line-height: 1.65;
+    font-size: clamp(0.9375rem, 1.3vw, 1.0625rem);
+    line-height: 1.7;
     color: var(--text-secondary);
+    max-width: 560px;
+    text-align: inherit;
+}
+
+/* Values reveal states (pixel disintegration + split-text reveal) */
+.section-values.has-values-reveal .value-item:not(.is-hero-settled) .value-hero {
+    opacity: 0;
+}
+
+.section-values.has-values-reveal .value-item.is-hero-settled .value-hero {
+    opacity: 1;
+}
+
+.section-values.has-values-reveal .value-item:not(.is-detail-revealed) .value-detail {
+    opacity: 0;
+}
+
+.value-pixel-canvas {
+    position: absolute;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.split-word-mask {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    padding-bottom: 0.1em;
+    margin-bottom: -0.1em;
+}
+
+.split-word {
+    display: inline-block;
+    will-change: transform, opacity;
 }
 
 /* ============================================================
@@ -1163,10 +1212,6 @@ html.lenis, html.lenis body {
 
     .mobile-toggle {
         display: flex;
-    }
-
-    .values-grid {
-        grid-template-columns: 1fr;
     }
 
     .is-spotlight .craft-slide {

@@ -109,21 +109,121 @@ document.addEventListener('DOMContentLoaded', () => {
 
     requestAnimationFrame(renderLoop);
 
-    // ── 03. Initial Loading Flash & Block Reveal Transition ─────
+    // ── 03. Olive-Green Block Curtain & Initial Page Loader ─────
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const hasMotion = typeof window.Motion !== 'undefined' && typeof window.Motion.animate === 'function';
+    const CURTAIN_EASE = [0.76, 0, 0.24, 1];
+    const CURTAIN_CSS_EASE = 'cubic-bezier(0.76, 0, 0.24, 1)';
+    const INTRO_EASE = [0.16, 1, 0.3, 1];
+    const INTRO_CSS_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    const SLOT_EASE = [0.16, 1.04, 0.3, 1];
+    const SLOT_CSS_EASE = 'cubic-bezier(0.16, 1.04, 0.3, 1)';
+
+    const pageTransition = document.getElementById('pageTransition');
+    const curtainRow1 = pageTransition ? Array.from(pageTransition.querySelectorAll('.row-1 .block')) : [];
+    const curtainRow2 = pageTransition ? Array.from(pageTransition.querySelectorAll('.row-2 .block')) : [];
+    const curtainBlocks = [...curtainRow1, ...curtainRow2];
+
+    function shuffleBlocks(blocks) {
+        const copy = blocks.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = copy[i];
+            copy[i] = copy[j];
+            copy[j] = tmp;
+        }
+        return copy;
+    }
+
+    function cancelBlockAnimations(blocks) {
+        blocks.forEach((block) => {
+            if (typeof block.getAnimations === 'function') {
+                block.getAnimations().forEach((anim) => anim.cancel());
+            }
+        });
+    }
+
+    function animateRowBlocks(blocks, fromScaleY, toScaleY, durationSec, staggerSec, { randomize = false } = {}) {
+        const ordered = randomize ? shuffleBlocks(blocks) : blocks;
+        if (hasMotion && typeof window.Motion.stagger === 'function') {
+            return window.Motion.animate(
+                ordered,
+                { scaleY: [fromScaleY, toScaleY] },
+                {
+                    duration: durationSec,
+                    delay: window.Motion.stagger(staggerSec),
+                    ease: CURTAIN_EASE
+                }
+            ).finished;
+        }
+        return Promise.all(
+            ordered.map((block, index) => {
+                const jitterMs = randomize ? (Math.random() * 24) : 0;
+                const anim = block.animate(
+                    [
+                        { transform: `scaleY(${fromScaleY})` },
+                        { transform: `scaleY(${toScaleY})` }
+                    ],
+                    {
+                        duration: durationSec * 1000,
+                        delay: index * staggerSec * 1000 + jitterMs,
+                        easing: CURTAIN_CSS_EASE,
+                        fill: 'forwards'
+                    }
+                );
+                return anim.finished.then(() => {
+                    block.style.transform = `scaleY(${toScaleY})`;
+                    anim.cancel();
+                }).catch(() => {});
+            })
+        );
+    }
+
+    function coverWithCurtain({ durationSec = 0.72, staggerSec = 0.075, randomize = false } = {}) {
+        if (curtainBlocks.length === 0) return Promise.resolve();
+        cancelBlockAnimations(curtainBlocks);
+        curtainBlocks.forEach((block) => {
+            block.style.visibility = 'visible';
+            block.style.transform = 'scaleY(0)';
+        });
+        return Promise.all([
+            animateRowBlocks(curtainRow1, 0, 1, durationSec, staggerSec, { randomize }),
+            animateRowBlocks(curtainRow2, 0, 1, durationSec, staggerSec, { randomize })
+        ]).then(() => {
+            curtainBlocks.forEach((block) => {
+                block.style.transform = 'scaleY(1)';
+            });
+        });
+    }
+
+    function revealFromCurtain({ durationSec = 0.9, staggerSec = 0.09, randomize = false } = {}) {
+        if (curtainBlocks.length === 0) return Promise.resolve();
+        cancelBlockAnimations(curtainBlocks);
+        curtainBlocks.forEach((block) => {
+            block.style.visibility = 'visible';
+            block.style.transform = 'scaleY(1)';
+        });
+        return Promise.all([
+            animateRowBlocks(curtainRow1, 1, 0, durationSec, staggerSec, { randomize }),
+            animateRowBlocks(curtainRow2, 1, 0, durationSec, staggerSec, { randomize })
+        ]).then(() => {
+            curtainBlocks.forEach((block) => {
+                block.style.transform = 'scaleY(0)';
+                block.style.visibility = 'hidden';
+            });
+        });
+    }
+
     // Sequence on initial open:
     //  1. Black screen + white text: "Randolf Amaranto" flashes in, then "—" (em dash).
-    //  2. Dark greenish 2x5 blocks wipe in (top & bottom toward center, left to right).
+    //  2. Olive green 2x5 blocks wipe in (top & bottom toward center, left to right).
     //  3. Preloader is dismissed behind the blocks, then blocks split open to reveal index.html.
     (function initPageLoader() {
         const preloader = document.getElementById('preloader');
-        const pageTransition = document.getElementById('pageTransition');
         const nameEl = preloader ? preloader.querySelector('.preloader-name') : null;
         const dashEl = preloader ? preloader.querySelector('.preloader-dash') : null;
-        const row1Blocks = pageTransition ? Array.from(pageTransition.querySelectorAll('.row-1 .block')) : [];
-        const row2Blocks = pageTransition ? Array.from(pageTransition.querySelectorAll('.row-2 .block')) : [];
-        const allBlocks = [...row1Blocks, ...row2Blocks];
 
-        if (!preloader || !pageTransition || !nameEl || !dashEl || allBlocks.length === 0) {
+        if (!preloader || !pageTransition || !nameEl || !dashEl || curtainBlocks.length === 0) {
             document.documentElement.classList.remove('is-loading');
             return;
         }
@@ -149,23 +249,16 @@ document.addEventListener('DOMContentLoaded', () => {
             lenisInstance.stop();
         }
 
-        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-        const hasMotion = typeof window.Motion !== 'undefined' && typeof window.Motion.animate === 'function';
-        const CURTAIN_EASE = [0.76, 0, 0.24, 1];
-        const CURTAIN_CSS_EASE = 'cubic-bezier(0.76, 0, 0.24, 1)';
-        const INTRO_EASE = [0.16, 1, 0.3, 1];
-        const INTRO_CSS_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
-        const SLOT_EASE = [0.16, 1.04, 0.3, 1];
-        const SLOT_CSS_EASE = 'cubic-bezier(0.16, 1.04, 0.3, 1)';
-
         if (!prefersReducedMotion) {
             document.documentElement.classList.add('intro-pending');
         }
 
         function finishLoader() {
-            allBlocks.forEach((b) => { b.style.visibility = 'hidden'; });
+            curtainBlocks.forEach((b) => {
+                b.style.transform = 'scaleY(0)';
+                b.style.visibility = 'hidden';
+            });
             preloader.remove();
-            pageTransition.remove();
             document.documentElement.classList.remove('is-loading');
             if (compensatedScrollbar > 0) {
                 document.body.style.paddingRight = '';
@@ -456,69 +549,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        function animateRowBlocks(blocks, fromScaleY, toScaleY, durationSec, staggerSec) {
-            if (hasMotion && typeof window.Motion.stagger === 'function') {
-                return window.Motion.animate(
-                    blocks,
-                    { scaleY: [fromScaleY, toScaleY] },
-                    {
-                        duration: durationSec,
-                        delay: window.Motion.stagger(staggerSec),
-                        ease: CURTAIN_EASE
-                    }
-                ).finished;
-            }
-            return Promise.all(
-                blocks.map((block, index) =>
-                    block.animate(
-                        [
-                            { transform: `scaleY(${fromScaleY})` },
-                            { transform: `scaleY(${toScaleY})` }
-                        ],
-                        {
-                            duration: durationSec * 1000,
-                            delay: index * staggerSec * 1000,
-                            easing: CURTAIN_CSS_EASE,
-                            fill: 'forwards'
-                        }
-                    ).finished
-                )
-            );
-        }
-
-        function animateTransition() {
-            allBlocks.forEach((block) => {
-                block.style.visibility = 'visible';
-                block.style.transform = 'scaleY(0)';
-            });
-            return Promise.all([
-                animateRowBlocks(row1Blocks, 0, 1, 0.72, 0.075),
-                animateRowBlocks(row2Blocks, 0, 1, 0.72, 0.075)
-            ]).then(() => {
-                allBlocks.forEach((block) => {
-                    block.style.transform = 'scaleY(1)';
-                });
-            });
-        }
-
         const REVEAL_DURATION_SEC = 0.9;
         const REVEAL_STAGGER_SEC = 0.09;
-
-        function revealTransition() {
-            allBlocks.forEach((block) => {
-                block.style.visibility = 'visible';
-                block.style.transform = 'scaleY(1)';
-            });
-            return Promise.all([
-                animateRowBlocks(row1Blocks, 1, 0, REVEAL_DURATION_SEC, REVEAL_STAGGER_SEC),
-                animateRowBlocks(row2Blocks, 1, 0, REVEAL_DURATION_SEC, REVEAL_STAGGER_SEC)
-            ]).then(() => {
-                allBlocks.forEach((block) => {
-                    block.style.transform = 'scaleY(0)';
-                    block.style.visibility = 'hidden';
-                });
-            });
-        }
 
         async function runLoaderSequence() {
             let entranceStarted = false;
@@ -569,15 +601,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 await wait(280);
 
-                // 3. Dark greenish blocks sweep over the black screen
-                await animateTransition();
+                // 3. Olive green blocks sweep over the black screen
+                await coverWithCurtain({ durationSec: 0.72, staggerSec: 0.075 });
 
                 // 4. Dismiss preloader behind the curtain, split blocks open to reveal HTML,
                 //    and launch navbar + intro entrance when reveal is 70% complete
                 preloader.style.display = 'none';
                 await wait(60);
-                const revealTotalMs = (REVEAL_DURATION_SEC + Math.max(0, row1Blocks.length - 1) * REVEAL_STAGGER_SEC) * 1000;
-                const revealPromise = revealTransition();
+                const revealTotalMs = (REVEAL_DURATION_SEC + Math.max(0, curtainRow1.length - 1) * REVEAL_STAGGER_SEC) * 1000;
+                const revealPromise = revealFromCurtain({ durationSec: REVEAL_DURATION_SEC, staggerSec: REVEAL_STAGGER_SEC });
                 wait(Math.round(revealTotalMs * 0.7)).then(startEntranceOnce);
                 await revealPromise;
             } catch (err) {
@@ -592,29 +624,70 @@ document.addEventListener('DOMContentLoaded', () => {
         runLoaderSequence();
     })();
 
-    // ── 04. Smooth Navigation Scroll Handler ─────────────────────
-    function smoothScrollTo(targetSelector) {
-        const targetElement = document.querySelector(targetSelector);
-        if (!targetElement) return;
+    // ── 04. Randomized Olive-Green Curtain Section Jump ─────────
+    let isSectionTransitioning = false;
+
+    function blockScrollDuringTransition(e) {
+        if (isSectionTransitioning) {
+            e.preventDefault();
+        }
+    }
+
+    window.addEventListener('wheel', blockScrollDuringTransition, { passive: false, capture: true });
+    window.addEventListener('touchmove', blockScrollDuringTransition, { passive: false, capture: true });
+
+    function jumpToSectionTarget(scrollTarget, scrollOffset) {
+        const targetRect = scrollTarget.getBoundingClientRect();
+        const targetPos = Math.max(0, Math.round(targetRect.top + window.pageYOffset + scrollOffset));
+
+        isVirtualScrolling = false;
+        currentScrollY = targetPos;
+        targetScrollY = targetPos;
+
+        window.scrollTo({
+            top: targetPos,
+            behavior: 'instant'
+        });
 
         if (lenisInstance) {
-            lenisInstance.scrollTo(targetElement, {
-                offset: -20,
-                duration: 1.35
+            lenisInstance.scrollTo(targetPos, {
+                immediate: true,
+                force: true
             });
-        } else {
-            const targetRect = targetElement.getBoundingClientRect();
-            const targetPos = targetRect.top + window.pageYOffset - 20;
+        }
 
-            if (!isTouchDevice && !prefersReducedMotion) {
-                targetScrollY = targetPos;
-                isVirtualScrolling = true;
-            } else {
-                window.scrollTo({
-                    top: targetPos,
-                    behavior: 'smooth'
-                });
-            }
+        if (window.ScrollTrigger && typeof window.ScrollTrigger.update === 'function') {
+            window.ScrollTrigger.update();
+        }
+        updateActiveNav();
+    }
+
+    async function smoothScrollTo(targetSelector) {
+        const targetElement = document.querySelector(targetSelector);
+        if (!targetElement || isSectionTransitioning) return;
+
+        const spacer = targetElement.parentElement;
+        const isPinned = spacer && spacer.classList.contains('pin-spacer');
+        const scrollTarget = isPinned ? spacer : targetElement;
+        const scrollOffset = isPinned ? 0 : -20;
+
+        if (prefersReducedMotion || curtainBlocks.length === 0) {
+            jumpToSectionTarget(scrollTarget, scrollOffset);
+            return;
+        }
+
+        isSectionTransitioning = true;
+
+        try {
+            await coverWithCurtain({ durationSec: 0.42, staggerSec: 0.055, randomize: true });
+            jumpToSectionTarget(scrollTarget, scrollOffset);
+            await wait(45);
+            const revealPromise = revealFromCurtain({ durationSec: 0.48, staggerSec: 0.055, randomize: true });
+            wait(220).then(() => window.dispatchEvent(new Event('site:section-revealed')));
+            await revealPromise;
+        } finally {
+            isSectionTransitioning = false;
+            window.dispatchEvent(new Event('site:section-revealed'));
         }
     }
 
@@ -1109,6 +1182,392 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Keep a reference for debugging without affecting the page.
         section._craftTrigger = trigger;
+    })();
+
+    // ── 11. Values — Pixel Disintegration & Split-Text Reveal ───
+    //
+    //  When each value enters the viewport:
+    //   · Value-name (.value-hero) rasterizes onto a crisp pixel canvas,
+    //     disintegrates outward, then staggers each pixel back into place
+    //     letter-by-letter before handing off to the crisp DOM heading.
+    //   · Value-description (.value-detail) splits into masked words and
+    //     cascades up line-by-line via WAAPI / Motion.
+    //
+    (function initValuesReveal() {
+        const section = document.getElementById('values');
+        if (!section) return;
+
+        const items = Array.from(section.querySelectorAll('.value-item'));
+        if (items.length === 0) return;
+
+        if (prefersReducedMotion) return;
+
+        section.classList.add('has-values-reveal');
+
+        const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+        const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+        function splitDetailIntoWords(detailEl) {
+            if (detailEl.dataset.splitReady === 'true') {
+                return Array.from(detailEl.querySelectorAll('.split-word'));
+            }
+
+            const rawText = (detailEl.textContent || '').replace(/\s+/g, ' ').trim();
+            detailEl.setAttribute('aria-label', rawText);
+            detailEl.textContent = '';
+
+            const words = rawText.split(' ').filter(Boolean);
+            const wordSpans = [];
+            const frag = document.createDocumentFragment();
+
+            words.forEach((word, index) => {
+                const mask = document.createElement('span');
+                mask.className = 'split-word-mask';
+                mask.setAttribute('aria-hidden', 'true');
+
+                const span = document.createElement('span');
+                span.className = 'split-word';
+                span.textContent = word;
+                span.style.opacity = '0';
+                span.style.transform = 'translate3d(0, 115%, 0)';
+
+                mask.appendChild(span);
+                frag.appendChild(mask);
+                wordSpans.push(span);
+
+                if (index < words.length - 1) {
+                    frag.appendChild(document.createTextNode(' '));
+                }
+            });
+
+            detailEl.appendChild(frag);
+            detailEl.dataset.splitReady = 'true';
+            return wordSpans;
+        }
+
+        function animateSplitDetail(item, detailEl) {
+            const wordSpans = splitDetailIntoWords(detailEl);
+            item.classList.add('is-detail-revealed');
+            if (wordSpans.length === 0) return;
+
+            // Group words by rendered line using mask offsetTop for a clean line-by-line wave
+            let lineIndex = -1;
+            let lastTop = -Infinity;
+            let wordInLine = 0;
+
+            const delays = wordSpans.map((span) => {
+                const top = span.parentElement.offsetTop;
+                if (Math.abs(top - lastTop) > 4) {
+                    lineIndex += 1;
+                    lastTop = top;
+                    wordInLine = 0;
+                } else {
+                    wordInLine += 1;
+                }
+                return lineIndex * 75 + wordInLine * 16;
+            });
+
+            if (hasMotion) {
+                wordSpans.forEach((span, idx) => {
+                    window.Motion.animate(
+                        span,
+                        { opacity: [0, 1], y: ['115%', '0%'] },
+                        {
+                            duration: 0.62,
+                            delay: delays[idx] / 1000,
+                            ease: INTRO_EASE
+                        }
+                    ).finished.then(() => {
+                        span.style.opacity = '1';
+                        span.style.transform = 'none';
+                    }).catch(() => {});
+                });
+                return;
+            }
+
+            wordSpans.forEach((span, idx) => {
+                const anim = span.animate(
+                    [
+                        { opacity: 0, transform: 'translate3d(0, 115%, 0)' },
+                        { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+                    ],
+                    {
+                        duration: 620,
+                        delay: delays[idx],
+                        easing: INTRO_CSS_EASE,
+                        fill: 'forwards'
+                    }
+                );
+                anim.finished.then(() => {
+                    span.style.opacity = '1';
+                    span.style.transform = 'none';
+                    anim.cancel();
+                }).catch(() => {});
+            });
+        }
+
+        function sampleHeroPixels(heroEl, padX, padY) {
+            const heroRect = heroEl.getBoundingClientRect();
+            const heroW = Math.ceil(heroRect.width);
+            const heroH = Math.ceil(heroRect.height);
+            if (heroW <= 0 || heroH <= 0) return null;
+
+            const offW = heroW + padX * 2;
+            const offH = heroH + padY * 2;
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = offW;
+            offCanvas.height = offH;
+            const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+            if (!offCtx) return null;
+
+            const cs = window.getComputedStyle(heroEl);
+            offCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            offCtx.fillStyle = '#ffffff';
+            offCtx.textBaseline = 'alphabetic';
+            offCtx.textAlign = 'left';
+
+            const sampleMetrics = offCtx.measureText('Hg');
+            const fontSizePx = parseFloat(cs.fontSize) || 48;
+            const ascent = sampleMetrics.fontBoundingBoxAscent || fontSizePx * 0.8;
+            const descent = sampleMetrics.fontBoundingBoxDescent || fontSizePx * 0.2;
+
+            const textNode = heroEl.firstChild;
+            const charBoxes = [];
+
+            if (textNode && textNode.nodeType === Node.TEXT_NODE) {
+                const text = textNode.textContent || '';
+                const range = document.createRange();
+                let nonSpaceIdx = 0;
+
+                for (let i = 0; i < text.length; i++) {
+                    const ch = text[i];
+                    if (/\s/.test(ch)) continue;
+
+                    range.setStart(textNode, i);
+                    range.setEnd(textNode, i + 1);
+                    const charRect = range.getBoundingClientRect();
+                    if (charRect.width <= 0 || charRect.height <= 0) continue;
+
+                    const cx = padX + (charRect.left - heroRect.left);
+                    const leading = (charRect.height - (ascent + descent)) / 2;
+                    const cy = padY + (charRect.top - heroRect.top) + leading + ascent;
+
+                    offCtx.fillText(ch.toUpperCase(), cx, cy);
+                    charBoxes.push({
+                        left: cx - 2,
+                        right: cx + charRect.width + 2,
+                        top: padY + (charRect.top - heroRect.top) - 2,
+                        bottom: padY + (charRect.bottom - heroRect.top) + 2,
+                        centerX: cx + charRect.width * 0.5,
+                        centerY: padY + (charRect.top - heroRect.top) + charRect.height * 0.5,
+                        index: nonSpaceIdx++
+                    });
+                }
+                range.detach();
+            } else {
+                offCtx.fillText(heroEl.textContent || '', padX, padY + ascent);
+            }
+
+            const totalChars = Math.max(1, charBoxes.length);
+            const imgData = offCtx.getImageData(0, 0, offW, offH).data;
+            const step = heroW < 440 ? 3 : 4;
+            const drawSize = heroW < 440 ? 2.1 : 2.85;
+            const pixels = [];
+
+            for (let y = 0; y < offH; y += step) {
+                for (let x = 0; x < offW; x += step) {
+                    const alpha = imgData[(y * offW + x) * 4 + 3];
+                    if (alpha < 90) continue;
+
+                    let charIdx = 0;
+                    if (charBoxes.length > 0) {
+                        let matched = false;
+                        for (let c = 0; c < charBoxes.length; c++) {
+                            const box = charBoxes[c];
+                            if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
+                                charIdx = box.index;
+                                matched = true;
+                                break;
+                            }
+                        }
+                        if (!matched) {
+                            let bestDist = Infinity;
+                            for (let c = 0; c < charBoxes.length; c++) {
+                                const box = charBoxes[c];
+                                const dx = x - box.centerX;
+                                const dy = y - box.centerY;
+                                const d = dx * dx + dy * dy;
+                                if (d < bestDist) {
+                                    bestDist = d;
+                                    charIdx = box.index;
+                                }
+                            }
+                        }
+                    }
+
+                    const charNorm = totalChars > 1 ? charIdx / (totalChars - 1) : 0;
+
+                    pixels.push({
+                        tx: x,
+                        ty: y,
+                        litStart: 0.08 + charNorm * 0.36 + Math.random() * 0.24,
+                        litDur: 0.14
+                    });
+                }
+            }
+
+            return { pixels, offW, offH, drawSize };
+        }
+
+        function animateHeroPixels(item, heroEl) {
+            const padX = 4;
+            const padY = 4;
+            const sampled = sampleHeroPixels(heroEl, padX, padY);
+            if (!sampled || sampled.pixels.length === 0) {
+                item.classList.add('is-hero-settled');
+                return;
+            }
+
+            const { pixels, offW, offH, drawSize } = sampled;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            const canvas = document.createElement('canvas');
+            canvas.className = 'value-pixel-canvas';
+            canvas.width = Math.round(offW * dpr);
+            canvas.height = Math.round(offH * dpr);
+            canvas.style.width = `${offW}px`;
+            canvas.style.height = `${offH}px`;
+            canvas.style.left = `${heroEl.offsetLeft - padX}px`;
+            canvas.style.top = `${heroEl.offsetTop - padY}px`;
+            canvas.setAttribute('aria-hidden', 'true');
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                item.classList.add('is-hero-settled');
+                return;
+            }
+
+            ctx.scale(dpr, dpr);
+            item.appendChild(canvas);
+
+            const totalDuration = 1350;
+            let startTime = null;
+            let settledDom = false;
+
+            function frame(now) {
+                if (startTime === null) startTime = now;
+                const t = clamp((now - startTime) / totalDuration, 0, 1);
+
+                ctx.clearRect(0, 0, offW, offH);
+
+                for (let i = 0; i < pixels.length; i++) {
+                    const p = pixels[i];
+                    const u = easeOutCubic(clamp((t - p.litStart) / p.litDur, 0, 1));
+
+                    if (u <= 0) {
+                        // Dim unlit pixel grid
+                        ctx.globalAlpha = 0.85;
+                        ctx.fillStyle = '#262626';
+                    } else if (u < 0.45) {
+                        // Olive-green ignition spark as each pixel lights up
+                        ctx.globalAlpha = 1;
+                        ctx.fillStyle = '#7d9e44';
+                    } else {
+                        // Lit pure white pixel
+                        ctx.globalAlpha = 1;
+                        ctx.fillStyle = '#ffffff';
+                    }
+
+                    ctx.fillRect(p.tx, p.ty, drawSize, drawSize);
+                }
+
+                if (t >= 0.84 && !settledDom) {
+                    settledDom = true;
+                    item.classList.add('is-hero-settled');
+                }
+
+                if (t >= 0.84) {
+                    canvas.style.opacity = String(1 - clamp((t - 0.84) / 0.16, 0, 1));
+                }
+
+                if (t < 1) {
+                    requestAnimationFrame(frame);
+                } else {
+                    ctx.globalAlpha = 1;
+                    canvas.remove();
+                }
+            }
+
+            requestAnimationFrame(frame);
+        }
+
+        function triggerItem(item) {
+            if (item.dataset.revealed === 'true') return;
+            item.dataset.revealed = 'true';
+
+            const heroEl = item.querySelector('.value-hero');
+            const detailEl = item.querySelector('.value-detail');
+
+            if (heroEl) {
+                animateHeroPixels(item, heroEl);
+            } else {
+                item.classList.add('is-hero-settled');
+            }
+
+            if (detailEl) {
+                setTimeout(() => {
+                    animateSplitDetail(item, detailEl);
+                }, 680);
+            }
+        }
+
+        const pendingItems = new Set();
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    const item = entry.target;
+                    observer.unobserve(item);
+
+                    if (isSectionTransitioning) {
+                        pendingItems.add(item);
+                    } else {
+                        triggerItem(item);
+                    }
+                });
+            },
+            { threshold: 0.25 }
+        );
+
+        function startObserving() {
+            items.forEach((item) => {
+                const detailEl = item.querySelector('.value-detail');
+                if (detailEl) splitDetailIntoWords(detailEl);
+                observer.observe(item);
+            });
+        }
+
+        window.addEventListener('site:section-revealed', () => {
+            if (pendingItems.size === 0) return;
+            const queued = Array.from(pendingItems);
+            pendingItems.clear();
+            queued.forEach((item) => triggerItem(item));
+        });
+
+        const initWhenFontsReady = () => {
+            if (document.fonts && document.fonts.ready) {
+                Promise.race([document.fonts.ready, wait(400)]).then(startObserving);
+            } else {
+                startObserving();
+            }
+        };
+
+        if (document.documentElement.classList.contains('is-loading')) {
+            window.addEventListener('site:loader-complete', initWhenFontsReady, { once: true });
+        } else {
+            initWhenFontsReady();
+        }
     })();
 
 });
