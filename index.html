@@ -279,10 +279,58 @@
         </section>
 
         <!-- ========================================================
-             05. CONTACT SECTION
+             05. CONTACT — FALLING "O" / CONTACT STREAM
+             The "o" drops from the heading into the small central
+             hub, then the contact rows flow past it. Each row that
+             crosses the hub spreads its label and value apart and
+             swaps the hub icon.
              ======================================================== -->
-        <section class="section section-contact" id="contact">
-            <div class="section-container">
+        <section class="section section-contact" id="contact" aria-labelledby="contactHeading">
+            <div class="contact-pin" id="contactPin">
+                <div class="contact-stage" id="contactStage">
+
+                    <header class="contact-header">
+                        <h2 class="contact-heading" id="contactHeading" aria-label="contact">
+                            <span aria-hidden="true">c</span><span class="contact-o-slot" aria-hidden="true"><span class="contact-o" id="contactO"></span><span class="contact-o-ghost" id="contactOGhost"></span></span><span aria-hidden="true">ntact</span>
+                        </h2>
+                    </header>
+
+                    <div class="contact-orb" id="contactOrb" aria-hidden="true">
+                        <img class="contact-orb-icon" id="contactOrbIcon" src="https://api.iconify.design/tabler/mail.svg?color=%23c7e39a" alt="" width="18" height="18" decoding="async">
+                    </div>
+
+                    <div class="contact-stream" id="contactStream">
+                        <div class="contact-track" id="contactTrack">
+
+                            <div class="contact-row" data-key="mail" data-icon="https://api.iconify.design/tabler/mail.svg?color=%23c7e39a">
+                                <span class="contact-row-label">mail</span>
+                                <a class="contact-row-value" href="mailto:hello@randolfamaranto.com">hello@randolfamaranto.com</a>
+                            </div>
+
+                            <div class="contact-row" data-key="linkedin" data-icon="https://api.iconify.design/tabler/brand-linkedin.svg?color=%23c7e39a">
+                                <span class="contact-row-label">linkedin</span>
+                                <a class="contact-row-value" href="https://www.linkedin.com/in/randolfamaranto/" target="_blank" rel="noopener noreferrer">linkedin.com/in/randolfamaranto</a>
+                            </div>
+
+                            <div class="contact-row" data-key="instagram" data-icon="https://api.iconify.design/tabler/brand-instagram.svg?color=%23c7e39a">
+                                <span class="contact-row-label">instagram</span>
+                                <a class="contact-row-value" href="https://www.instagram.com/randolfamaranto/" target="_blank" rel="noopener noreferrer">@randolfamaranto</a>
+                            </div>
+
+                            <div class="contact-row" data-key="location" data-icon="https://api.iconify.design/tabler/map-pin.svg?color=%23c7e39a">
+                                <span class="contact-row-label">location</span>
+                                <span class="contact-row-value">Philippines / Remote</span>
+                            </div>
+
+                            <div class="contact-row" data-key="time" data-icon="https://api.iconify.design/tabler/clock.svg?color=%23c7e39a">
+                                <span class="contact-row-label">local time</span>
+                                <span class="contact-row-value contact-row-value--time"><span class="js-contact-time">--:--:--</span><span class="contact-time-zone">PHT</span></span>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
             </div>
         </section>
 

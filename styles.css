@@ -1051,118 +1051,359 @@ html.intro-animating .mobile-toggle {
 }
 
 /* ============================================================
-   05. CONTACT SECTION
+   05. CONTACT — FALLING "O" / CONTACT STREAM
+   A static, readable list by default. On larger screens the
+   "o" drops into the hub and the rows stream past it.
    ============================================================ */
-.contact-narrative {
-    margin-bottom: clamp(44px, 6vh, 64px);
+.section-contact {
+    --contact-signal: #c7e39a;
+    --contact-row-h: clamp(74px, 9.2vh, 94px);
+    padding: 0;
+    position: relative;
 }
 
-.contact-methods {
+.contact-pin {
+    position: relative;
+}
+
+.contact-stage {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: clamp(96px, 13vh, 150px) clamp(20px, 6vw, 72px) clamp(72px, 9vh, 110px);
+    overflow: hidden;
+    background: var(--bg-black);
+}
+
+/* --- Heading --- */
+.contact-header {
+    display: flex;
+    justify-content: center;
+    margin: 0;
+}
+
+.contact-heading {
+    position: relative;
+    font-family: var(--font-heading);
+    font-size: clamp(3.25rem, min(10vw, 15vh), 8rem);
+    font-weight: 600;
+    line-height: 0.92;
+    letter-spacing: -0.055em;
+    text-transform: lowercase;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.contact-o-slot {
+    position: relative;
+    display: inline-block;
+    width: 0.54em;
+    height: 0.54em;
+    margin: 0 0.01em;
+    vertical-align: -0.005em;
+}
+
+.contact-o,
+.contact-o-ghost {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.contact-o {
+    z-index: 2;
+    border: 0.055em solid rgba(255, 255, 255, 0.94);
+    background: var(--bg-black);
+    transform-origin: 50% 50%;
+    will-change: transform, opacity;
+}
+
+.contact-o-ghost {
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    opacity: 0;
+}
+
+/* --- Small icon hub --- */
+.contact-orb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin: clamp(26px, 3.6vh, 42px) auto clamp(30px, 4.6vh, 54px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    background: #000000;
+}
+
+.contact-orb::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.contact-orb-icon {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 10px rgba(199, 227, 154, 0.18));
+    transition: opacity 0.16s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+}
+
+.contact-orb.is-swapping .contact-orb-icon {
+    opacity: 0 !important;
+    transform: scale(0.7) !important;
+}
+
+/* --- Contact rows (static fallback) --- */
+.contact-stream {
+    width: 100%;
+}
+
+.contact-track {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 560px);
+    margin: 0 auto;
 }
 
 .contact-row {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    padding: 28px 0;
+    gap: 5px;
+    padding: clamp(14px, 1.9vh, 20px) clamp(8px, 2vw, 18px);
+}
+
+.contact-row + .contact-row {
     border-top: 1px solid var(--border-subtle);
-    transition: padding-left 0.25s ease;
 }
 
-.contact-row:last-child {
-    border-bottom: 1px solid var(--border-subtle);
+.section-contact:not(.is-contact-stream) .contact-row--clone {
+    display: none;
 }
 
-.contact-row:hover {
-    padding-left: 6px;
-}
-
-.contact-type {
+.contact-row-label {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    text-transform: lowercase;
-    letter-spacing: 0.1em;
+    font-size: 0.625rem;
+    font-weight: 400;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
     color: var(--text-muted);
-    width: 140px;
-    flex-shrink: 0;
+    transition: color 0.25s ease;
 }
 
-.contact-target {
+.contact-row-value {
     font-family: var(--font-heading);
-    font-size: clamp(0.9375rem, 1.8vw, 1.1875rem);
+    font-size: clamp(1.0625rem, 2vw, 1.4375rem);
     font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
     color: var(--text-primary);
-    flex-grow: 1;
-    transition: color 0.2s ease;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color 0.25s ease;
 }
 
-.contact-row:hover .contact-target {
-    color: #ffffff;
+a.contact-row-value {
+    position: relative;
 }
 
-.contact-arrow {
-    font-size: 1.125rem;
-    color: var(--text-muted);
-    transition: transform 0.25s ease, color 0.25s ease;
+a.contact-row-value::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.5;
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.contact-row:hover .contact-arrow {
-    color: #ffffff;
-    transform: translate(3px, -3px);
+.contact-row:hover .contact-row-label,
+.contact-row:focus-within .contact-row-label {
+    color: rgba(199, 227, 154, 0.6);
 }
 
-/* Copy Button */
-.copy-btn {
+.contact-row:hover .contact-row-value,
+.contact-row:focus-within .contact-row-value {
+    color: var(--contact-signal);
+}
+
+a.contact-row-value:hover::after,
+a.contact-row-value:focus-visible::after {
+    transform: scaleX(1);
+}
+
+a.contact-row-value:focus-visible {
+    outline: 1px solid var(--contact-signal);
+    outline-offset: 6px;
+    border-radius: 2px;
+}
+
+.contact-row-value--time {
     display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 10px;
-    background: var(--bg-surface-elevated);
-    border: 1px solid var(--border-mid);
-    border-radius: 3px;
+    align-items: baseline;
+    gap: 10px;
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    text-transform: lowercase;
-    color: var(--text-secondary);
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    font-size: clamp(0.9375rem, 1.6vw, 1.125rem);
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    font-variant-numeric: tabular-nums;
 }
 
-.copy-btn:hover {
-    background: #1c1c1c;
-    border-color: #ffffff;
-    color: #ffffff;
+.contact-time-zone {
+    font-size: 0.62em;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-muted);
 }
 
-.copy-btn.copied {
-    border-color: #ffffff;
-    color: #ffffff;
+/* --- Streaming / pinned stage --- */
+.is-contact-stream .contact-pin {
+    height: 240vh;
 }
 
-/* Copy Toast */
-.copy-toast {
-    position: fixed;
-    bottom: 32px;
+.is-contact-stream .contact-stage {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100vh;
+    height: 100svh;
+    min-height: 0;
+    padding: 0;
+}
+
+.is-contact-stream .contact-header {
+    position: absolute;
+    top: clamp(34px, 6.2vh, 62px);
     left: 50%;
-    transform: translateX(-50%) translateY(20px);
-    background: #161616;
-    border: 1px solid var(--border-mid);
-    color: #ffffff;
-    padding: 8px 18px;
-    border-radius: 16px;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    text-transform: lowercase;
-    letter-spacing: 0.05em;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease, transform 0.3s ease;
-    z-index: 1000;
+    z-index: 9;
+    transform: translateX(-50%);
 }
 
-.copy-toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
+.is-contact-stream .contact-heading {
+    font-size: clamp(3rem, min(9vw, 12.5vh), 7rem);
+}
+
+.is-contact-stream .contact-orb {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 7;
+    margin: 0;
+    opacity: 0.14;
+    transform: translate(-50%, -50%);
+}
+
+.is-contact-stream .contact-stream {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: 100%;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 20%, #000 31%, #000 80%, transparent 96%);
+    mask-image: linear-gradient(to bottom, transparent 0%, transparent 20%, #000 31%, #000 80%, transparent 96%);
+}
+
+.is-contact-stream .contact-track {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    margin: 0;
+    will-change: transform;
+}
+
+.is-contact-stream .contact-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(150px, 14vw, 210px) minmax(0, 1fr);
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    max-width: none;
+    height: var(--contact-row-h);
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0.14;
+    will-change: opacity;
+}
+
+.is-contact-stream .contact-row-label {
+    grid-column: 1;
+    justify-self: end;
+    padding-right: clamp(16px, 2vw, 30px);
+    font-size: clamp(0.6875rem, 0.8vw, 0.8125rem);
+    transform: translate3d(calc(var(--focus, 0) * -38px), 0, 0);
+    will-change: transform;
+}
+
+.is-contact-stream .contact-row.is-active .contact-row-label {
+    color: var(--contact-signal);
+}
+
+.is-contact-stream .contact-row-value {
+    grid-column: 3;
+    justify-self: start;
+    padding-left: clamp(16px, 2vw, 30px);
+    font-size: clamp(0.9375rem, 1.6vw, 1.3125rem);
+    white-space: nowrap;
+    overflow-wrap: normal;
+    transform: translate3d(calc(var(--focus, 0) * 38px), 0, 0);
+    will-change: transform;
+}
+
+.is-contact-stream .contact-row-value--time {
+    font-size: clamp(0.875rem, 1.3vw, 1.0625rem);
+}
+
+/* --- Small screens --- */
+@media (max-width: 640px) {
+    .contact-stage {
+        padding: 110px 20px 88px;
+    }
+
+    .contact-heading {
+        font-size: clamp(3.25rem, 17vw, 4.75rem);
+    }
+
+    .contact-orb {
+        width: 42px;
+        height: 42px;
+        margin: 28px auto 40px;
+    }
+
+    .contact-row {
+        gap: 6px;
+        padding: 18px 4px;
+    }
+
+    .contact-row-value {
+        font-size: clamp(1rem, 4.6vw, 1.1875rem);
+    }
+
+    .contact-row-value--time {
+        font-size: 0.9375rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .contact-orb-icon {
+        transition: none;
+    }
 }
 
 /* --- Colophon / Footer --- */
@@ -1250,21 +1491,16 @@ html.lenis, html.lenis body {
         padding: 72px 0;
     }
 
+    .section-contact {
+        padding: 0;
+    }
+
     .section-intro {
         padding-top: 100px;
     }
 
     .audience-selector {
         gap: 16px;
-    }
-
-    .contact-row {
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-
-    .contact-type {
-        width: 100%;
     }
 
     .footer-inner {
