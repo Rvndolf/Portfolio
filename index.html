@@ -5,15 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Randolf Amaranto — Designer</title>
     <link rel="stylesheet" href="styles.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <noscript><style>.preloader, .transition { display: none !important; }</style></noscript>
     <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';</script>
 </head>
-<body class="theme-black">
+<body class="theme-light">
 
-    <!-- Initial Loading Screen (Black bg, White text: Name -> Em Dash) -->
+    <!-- Initial Loading Screen (Dirty white bg, Black text: Name -> Em Dash) -->
     <div class="preloader" id="preloader" aria-hidden="true">
         <div class="preloader-text">
             <span class="preloader-name">Randolf Amaranto</span>
@@ -155,10 +152,37 @@
         </section>
 
         <!-- ========================================================
-             02. CRAFT SECTION — PINNED PROJECT SPOTLIGHT
-             One scroll timeline drives: counter, image stack, titles.
+             02. CRAFT SECTION — PIPELINES, PASSION PROJECTS & SPOTLIGHT
              ======================================================== -->
         <section class="section section-craft" id="craft">
+
+            <!-- Data Pipelines Callout — above the spotlight images -->
+            <div class="craft-pipelines" id="craftPipelines">
+                <div class="craft-pipelines-inner">
+                    <p class="craft-pipelines-headline">
+                        Of the usual, I, too, have my share of data pipelines
+                    </p>
+                    <a class="craft-pipelines-cta" id="craftPipelinesCta" href="projects/data-pipelines/index.html" aria-label="Open data pipelines projects">
+                        <span class="craft-pipelines-arrow" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M7 17L17 7"></path>
+                                <path d="M8 7h9v9"></path>
+                            </svg>
+                        </span>
+                        <span class="craft-pipelines-cta-label">view pipelines</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Passion Projects Intro — transitions into the 5-project spotlight -->
+            <div class="craft-passion" id="craftPassion">
+                <div class="craft-passion-inner">
+                    <p class="craft-passion-headline">
+                        Beyond the usual, here are my passion projects<span class="heading-dash" aria-hidden="true">&mdash;</span>
+                    </p>
+                </div>
+            </div>
+
             <div class="craft-stage" id="craftStage">
 
                 <!-- Project counter — bottom left, static while pinned -->
@@ -235,11 +259,11 @@
 
                 <!-- Project titles — far right, activated one by one -->
                 <ol class="craft-names" id="craftNames" aria-label="Project titles">
-                    <li class="craft-name is-active" data-index="0">Project One</li>
-                    <li class="craft-name" data-index="1">Project Two</li>
-                    <li class="craft-name" data-index="2">Project Three</li>
-                    <li class="craft-name" data-index="3">Project Four</li>
-                    <li class="craft-name" data-index="4">Project Five</li>
+                    <li class="craft-name is-active" data-index="0"><a class="craft-name-link" href="projects/project-one/index.html">Project One</a></li>
+                    <li class="craft-name" data-index="1"><a class="craft-name-link" href="projects/project-two/index.html">Project Two</a></li>
+                    <li class="craft-name" data-index="2"><a class="craft-name-link" href="projects/project-three/index.html">Project Three</a></li>
+                    <li class="craft-name" data-index="3"><a class="craft-name-link" href="projects/project-four/index.html">Project Four</a></li>
+                    <li class="craft-name" data-index="4"><a class="craft-name-link" href="projects/project-five/index.html">Project Five</a></li>
                 </ol>
 
             </div>
@@ -283,7 +307,7 @@
         <!-- ========================================================
              05. CONTACT — CENTER ICON & REPELLING CONTACT STREAM
              The heading sits cleanly above while the diamond-ordered
-             contact rows stream past the centered white icon, parting
+             contact rows stream past the centered black icon, parting
              around it as each row crosses the middle.
              ======================================================== -->
         <section class="section section-contact" id="contact" aria-labelledby="contactHeading">
@@ -295,33 +319,33 @@
                     </header>
 
                     <div class="contact-orb" id="contactOrb" aria-hidden="true">
-                        <img class="contact-orb-icon" id="contactOrbIcon" src="https://api.iconify.design/tabler/brand-instagram.svg?color=%23ffffff" alt="" width="22" height="22" decoding="async">
+                        <img class="contact-orb-icon" id="contactOrbIcon" src="https://api.iconify.design/tabler/brand-instagram.svg?color=%23000000" alt="" width="22" height="22" decoding="async">
                     </div>
 
                     <div class="contact-stream" id="contactStream">
                         <div class="contact-track" id="contactTrack">
 
-                            <div class="contact-row" data-key="instagram" data-icon="https://api.iconify.design/tabler/brand-instagram.svg?color=%23ffffff">
+                            <div class="contact-row" data-key="instagram" data-icon="https://api.iconify.design/tabler/brand-instagram.svg?color=%23000000">
                                 <span class="contact-row-label">instagram</span>
                                 <a class="contact-row-value" href="https://www.instagram.com/randolfamaranto/" target="_blank" rel="noopener noreferrer">@randolfamaranto</a>
                             </div>
 
-                            <div class="contact-row" data-key="mail" data-icon="https://api.iconify.design/tabler/mail.svg?color=%23ffffff">
+                            <div class="contact-row" data-key="mail" data-icon="https://api.iconify.design/tabler/mail.svg?color=%23000000">
                                 <span class="contact-row-label">mail</span>
                                 <a class="contact-row-value" href="mailto:hello@randolfamaranto.com">hello@randolfamaranto.com</a>
                             </div>
 
-                            <div class="contact-row" data-key="linkedin" data-icon="https://api.iconify.design/tabler/brand-linkedin.svg?color=%23ffffff">
+                            <div class="contact-row" data-key="linkedin" data-icon="https://api.iconify.design/tabler/brand-linkedin.svg?color=%23000000">
                                 <span class="contact-row-label">linkedin</span>
                                 <a class="contact-row-value" href="https://www.linkedin.com/in/randolfamaranto/" target="_blank" rel="noopener noreferrer">linkedin.com/in/randolfamaranto</a>
                             </div>
 
-                            <div class="contact-row" data-key="location" data-icon="https://api.iconify.design/tabler/map-pin.svg?color=%23ffffff">
+                            <div class="contact-row" data-key="location" data-icon="https://api.iconify.design/tabler/map-pin.svg?color=%23000000">
                                 <span class="contact-row-label">location</span>
                                 <span class="contact-row-value">Philippines / Remote</span>
                             </div>
 
-                            <div class="contact-row" data-key="time" data-icon="https://api.iconify.design/tabler/clock.svg?color=%23ffffff">
+                            <div class="contact-row" data-key="time" data-icon="https://api.iconify.design/tabler/clock.svg?color=%23000000">
                                 <span class="contact-row-label">local time</span>
                                 <span class="contact-row-value contact-row-value--time"><span class="js-contact-time">--:--:--</span><span class="contact-time-zone">PHT</span></span>
                             </div>
@@ -337,7 +361,7 @@
         <footer class="site-footer">
             <div class="footer-inner">
                 <span class="footer-copy">&copy; 2026 Randolf Amaranto</span>
-                <span class="footer-credit">Handcrafted with clean code & black colorway</span>
+                <span class="footer-credit">Handcrafted with clean code & dirty white colorway</span>
             </div>
         </footer>
 

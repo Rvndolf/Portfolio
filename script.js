@@ -215,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Sequence on initial open:
-    //  1. Black screen + white text: "Randolf Amaranto" flashes in, then "—" (em dash).
+    //  1. Dirty white screen + black text: "Randolf Amaranto" flashes in, then "—" (em dash).
     //  2. Olive green 2x5 blocks wipe in (top & bottom toward center, left to right).
     //  3. Preloader is dismissed behind the blocks, then blocks split open to reveal index.html.
     (function initPageLoader() {
@@ -601,7 +601,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 await wait(280);
 
-                // 3. Olive green blocks sweep over the black screen
+                // 3. Olive green blocks sweep over the dirty white screen
                 await coverWithCurtain({ durationSec: 0.72, staggerSec: 0.075 });
 
                 // 4. Dismiss preloader behind the curtain, split blocks open to reveal HTML,
@@ -667,8 +667,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!targetElement || isSectionTransitioning) return;
 
         const spacer = targetElement.parentElement;
-        const isPinned = spacer && spacer.classList.contains('pin-spacer');
-        const scrollTarget = isPinned ? spacer : targetElement;
+        const childSpacer = targetElement.querySelector(':scope > .pin-spacer');
+        const isPinned = Boolean(
+            (spacer && spacer.classList.contains('pin-spacer')) || childSpacer
+        );
+        const scrollTarget = (spacer && spacer.classList.contains('pin-spacer')) ? spacer : targetElement;
         const scrollOffset = isPinned ? 0 : -20;
 
         if (prefersReducedMotion || curtainBlocks.length === 0) {
@@ -1146,7 +1149,7 @@ document.addEventListener('DOMContentLoaded', () => {
         render(0);
 
         const trigger = ScrollTriggerLib.create({
-            trigger: section,
+            trigger: stage,
             start: 'top top',
             end: () => '+=' + Math.round(window.innerHeight * Math.max(2.5, total * 0.85)),
             pin: true,
@@ -1182,6 +1185,319 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Keep a reference for debugging without affecting the page.
         section._craftTrigger = trigger;
+    })();
+
+    // ── 10b. Craft — Data Pipelines Text & Arrow Pop-Up ─────────
+    (function initCraftPipelinesReveal() {
+        const section = document.getElementById('craft');
+        const container = document.getElementById('craftPipelines');
+        if (!section || !container) return;
+
+        const headline = container.querySelector('.craft-pipelines-headline');
+        const arrow = container.querySelector('.craft-pipelines-arrow');
+        const label = container.querySelector('.craft-pipelines-cta-label');
+        if (!headline || !arrow) return;
+
+        if (prefersReducedMotion) return;
+
+        section.classList.add('has-pipelines-reveal');
+
+        let revealed = false;
+        let pendingReveal = false;
+
+        function animateArrowPop() {
+            const promises = [];
+
+            if (hasMotion) {
+                const arrowCtrl = window.Motion.animate(
+                    arrow,
+                    {
+                        opacity: [0, 1, 1, 1],
+                        y: [24, -4, 1, 0],
+                        scale: [0.35, 1.14, 0.96, 1]
+                    },
+                    {
+                        duration: 0.62,
+                        times: [0, 0.58, 0.82, 1],
+                        ease: 'easeOut'
+                    }
+                );
+                promises.push(
+                    arrowCtrl.finished.finally(() => {
+                        arrow.style.opacity = '';
+                        arrow.style.transform = '';
+                        try {
+                            if (typeof arrowCtrl.cancel === 'function') arrowCtrl.cancel();
+                            else if (typeof arrowCtrl.stop === 'function') arrowCtrl.stop();
+                        } catch (_) {}
+                    })
+                );
+            } else {
+                const anim = arrow.animate(
+                    [
+                        { opacity: 0, transform: 'translate3d(0, 24px, 0) scale(0.35)', offset: 0 },
+                        { opacity: 1, transform: 'translate3d(0, -4px, 0) scale(1.14)', offset: 0.58 },
+                        { opacity: 1, transform: 'translate3d(0, 1px, 0) scale(0.96)', offset: 0.82 },
+                        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', offset: 1 }
+                    ],
+                    {
+                        duration: 620,
+                        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                        fill: 'forwards'
+                    }
+                );
+                promises.push(
+                    anim.finished.then(() => {
+                        arrow.style.opacity = '';
+                        arrow.style.transform = '';
+                        anim.cancel();
+                    }).catch(() => {})
+                );
+            }
+
+            if (label) {
+                if (hasMotion) {
+                    const labelCtrl = window.Motion.animate(
+                        label,
+                        { opacity: [0, 1], x: [-10, 0] },
+                        { duration: 0.45, delay: 0.14, ease: INTRO_EASE }
+                    );
+                    promises.push(
+                        labelCtrl.finished.finally(() => {
+                            label.style.opacity = '';
+                            label.style.transform = '';
+                            try {
+                                if (typeof labelCtrl.cancel === 'function') labelCtrl.cancel();
+                                else if (typeof labelCtrl.stop === 'function') labelCtrl.stop();
+                            } catch (_) {}
+                        })
+                    );
+                } else {
+                    const labelAnim = label.animate(
+                        [
+                            { opacity: 0, transform: 'translate3d(-10px, 0, 0)' },
+                            { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+                        ],
+                        {
+                            duration: 450,
+                            delay: 140,
+                            easing: INTRO_CSS_EASE,
+                            fill: 'forwards'
+                        }
+                    );
+                    promises.push(
+                        labelAnim.finished.then(() => {
+                            label.style.opacity = '';
+                            label.style.transform = '';
+                            labelAnim.cancel();
+                        }).catch(() => {})
+                    );
+                }
+            }
+
+            return Promise.all(promises);
+        }
+
+        function triggerPipelinesReveal() {
+            if (revealed) return;
+            revealed = true;
+
+            const headlineDone = hasMotion
+                ? (() => {
+                    const ctrl = window.Motion.animate(
+                        headline,
+                        { opacity: [0, 1], y: [28, 0] },
+                        { duration: 0.72, ease: INTRO_EASE }
+                    );
+                    return ctrl.finished.finally(() => {
+                        headline.style.opacity = '';
+                        headline.style.transform = '';
+                        try {
+                            if (typeof ctrl.cancel === 'function') ctrl.cancel();
+                            else if (typeof ctrl.stop === 'function') ctrl.stop();
+                        } catch (_) {}
+                    });
+                })()
+                : (() => {
+                    const anim = headline.animate(
+                        [
+                            { opacity: 0, transform: 'translate3d(0, 28px, 0)' },
+                            { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+                        ],
+                        {
+                            duration: 720,
+                            easing: INTRO_CSS_EASE,
+                            fill: 'forwards'
+                        }
+                    );
+                    return anim.finished.then(() => {
+                        headline.style.opacity = '';
+                        headline.style.transform = '';
+                        anim.cancel();
+                    }).catch(() => {});
+                })();
+
+            const arrowDone = wait(240).then(() => animateArrowPop());
+
+            Promise.all([headlineDone, arrowDone]).finally(() => {
+                section.classList.add('is-pipelines-revealed');
+            });
+        }
+
+        const passionBlock = document.getElementById('craftPassion');
+        const passionHeadline = passionBlock ? passionBlock.querySelector('.craft-passion-headline') : null;
+        let passionWords = [];
+        let passionRevealed = false;
+        let pendingPassion = false;
+
+        function splitPassionHeadline(el) {
+            if (!el || el.dataset.splitReady === 'true') {
+                return el ? Array.from(el.querySelectorAll('.passion-word')) : [];
+            }
+
+            const rawText = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            el.setAttribute('aria-label', rawText);
+            el.textContent = '';
+
+            const words = rawText.split(' ').filter(Boolean);
+            const spans = [];
+            const frag = document.createDocumentFragment();
+
+            words.forEach((word, index) => {
+                const mask = document.createElement('span');
+                mask.className = 'passion-word-mask';
+                mask.setAttribute('aria-hidden', 'true');
+
+                const span = document.createElement('span');
+                span.className = 'passion-word';
+                span.textContent = word;
+                span.style.opacity = '0';
+                span.style.transform = 'translate3d(0, 115%, 0)';
+
+                mask.appendChild(span);
+                frag.appendChild(mask);
+                spans.push(span);
+
+                if (index < words.length - 1) {
+                    frag.appendChild(document.createTextNode(' '));
+                }
+            });
+
+            el.appendChild(frag);
+            el.dataset.splitReady = 'true';
+            return spans;
+        }
+
+        if (passionHeadline) {
+            passionWords = splitPassionHeadline(passionHeadline);
+            section.classList.add('has-passion-reveal');
+        }
+
+        function triggerPassionReveal() {
+            if (passionRevealed || !passionHeadline) return;
+            passionRevealed = true;
+
+            if (passionWords.length === 0) {
+                section.classList.add('is-passion-revealed');
+                return;
+            }
+
+            const animDone = (hasMotion && typeof window.Motion.stagger === 'function')
+                ? (() => {
+                    const ctrl = window.Motion.animate(
+                        passionWords,
+                        { opacity: [0, 1], y: ['115%', '0%'] },
+                        {
+                            duration: 0.65,
+                            delay: window.Motion.stagger(0.055),
+                            ease: INTRO_EASE
+                        }
+                    );
+                    return ctrl.finished.finally(() => {
+                        passionWords.forEach((w) => {
+                            w.style.opacity = '1';
+                            w.style.transform = 'none';
+                        });
+                        try {
+                            if (typeof ctrl.cancel === 'function') ctrl.cancel();
+                            else if (typeof ctrl.stop === 'function') ctrl.stop();
+                        } catch (_) {}
+                    });
+                })()
+                : Promise.all(
+                    passionWords.map((word, index) => {
+                        const anim = word.animate(
+                            [
+                                { opacity: 0, transform: 'translate3d(0, 115%, 0)' },
+                                { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+                            ],
+                            {
+                                duration: 650,
+                                delay: index * 55,
+                                easing: INTRO_CSS_EASE,
+                                fill: 'forwards'
+                            }
+                        );
+                        return anim.finished.then(() => {
+                            word.style.opacity = '1';
+                            word.style.transform = 'none';
+                            anim.cancel();
+                        }).catch(() => {});
+                    })
+                );
+
+            animDone.finally(() => {
+                section.classList.add('is-passion-revealed');
+            });
+        }
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    observer.unobserve(entry.target);
+
+                    if (entry.target === container) {
+                        if (isSectionTransitioning) {
+                            pendingReveal = true;
+                        } else {
+                            triggerPipelinesReveal();
+                        }
+                    } else if (entry.target === passionBlock) {
+                        if (isSectionTransitioning) {
+                            pendingPassion = true;
+                        } else {
+                            triggerPassionReveal();
+                        }
+                    }
+                });
+            },
+            { threshold: 0.25 }
+        );
+
+        function startObserving() {
+            observer.observe(container);
+            if (passionBlock && passionHeadline) {
+                observer.observe(passionBlock);
+            }
+        }
+
+        window.addEventListener('site:section-revealed', () => {
+            if (pendingReveal) {
+                pendingReveal = false;
+                triggerPipelinesReveal();
+            }
+            if (pendingPassion) {
+                pendingPassion = false;
+                triggerPassionReveal();
+            }
+        });
+
+        if (document.documentElement.classList.contains('is-loading')) {
+            window.addEventListener('site:loader-complete', startObserving, { once: true });
+        } else {
+            startObserving();
+        }
     })();
 
     // ── 11. Values — Pixel Disintegration & Split-Text Reveal ───
@@ -1467,15 +1783,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (u <= 0) {
                         // Dim unlit pixel grid
                         ctx.globalAlpha = 0.85;
-                        ctx.fillStyle = '#262626';
+                        ctx.fillStyle = '#d4d2cc';
                     } else if (u < 0.45) {
                         // Olive-green ignition spark as each pixel lights up
                         ctx.globalAlpha = 1;
-                        ctx.fillStyle = '#7d9e44';
+                        ctx.fillStyle = '#556b2f';
                     } else {
-                        // Lit pure white pixel
+                        // Lit pure black pixel
                         ctx.globalAlpha = 1;
-                        ctx.fillStyle = '#ffffff';
+                        ctx.fillStyle = '#000000';
                     }
 
                     ctx.fillRect(p.tx, p.ty, drawSize, drawSize);
@@ -1572,9 +1888,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ── 11. Contact — center icon & repelling contact stream ────
     //
-    //  All 5 contact rows are visible in pure white SF Pro Display,
+    //  All 5 contact rows are visible in pure black SF Pro Display,
     //  ordered in a diamond with the longest line in the middle.
-    //  As the section scrolls, rows pass the centered white icon,
+    //  As the section scrolls, rows pass the centered black icon,
     //  parting around it and swapping the icon cleanly.
     //
     (function initContactStream() {
