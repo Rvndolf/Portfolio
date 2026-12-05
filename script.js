@@ -17,6 +17,42 @@ function resetScrollToIntro() {
 
 resetScrollToIntro();
 
+// Prevent horizontal trackpad/touch swipes from triggering browser history navigation
+(() => {
+    const blockHorizontalWheel = (e) => {
+        if (e.ctrlKey || e.metaKey) return;
+        const absX = Math.abs(e.deltaX);
+        const absY = Math.abs(e.deltaY);
+        if (absX > 0 && (absX >= absY || (absX >= 1 && absY <= 2))) {
+            e.preventDefault();
+        }
+    };
+
+    window.addEventListener('wheel', blockHorizontalWheel, { passive: false, capture: true });
+    document.addEventListener('wheel', blockHorizontalWheel, { passive: false, capture: true });
+
+    let startX = 0;
+    let startY = 0;
+    let lockHorizontal = false;
+
+    window.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        lockHorizontal = false;
+    }, { passive: true, capture: true });
+
+    window.addEventListener('touchmove', (e) => {
+        if (e.touches.length !== 1) return;
+        const dx = Math.abs(e.touches[0].clientX - startX);
+        const dy = Math.abs(e.touches[0].clientY - startY);
+        if (lockHorizontal || (dx > dy && dx > 6)) {
+            lockHorizontal = true;
+            e.preventDefault();
+        }
+    }, { passive: false, capture: true });
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
     resetScrollToIntro();
 
@@ -1205,6 +1241,17 @@ document.addEventListener('DOMContentLoaded', () => {
         let revealed = false;
         let pendingReveal = false;
 
+        function lockRevealedElement(el, ctrlOrAnim) {
+            if (!el) return;
+            el.style.opacity = '1';
+            el.style.transform = 'none';
+            if (!ctrlOrAnim) return;
+            try {
+                if (typeof ctrlOrAnim.cancel === 'function') ctrlOrAnim.cancel();
+                else if (typeof ctrlOrAnim.stop === 'function') ctrlOrAnim.stop();
+            } catch (_) {}
+        }
+
         function animateArrowPop() {
             const promises = [];
 
@@ -1224,12 +1271,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
                 promises.push(
                     arrowCtrl.finished.finally(() => {
-                        arrow.style.opacity = '';
-                        arrow.style.transform = '';
-                        try {
-                            if (typeof arrowCtrl.cancel === 'function') arrowCtrl.cancel();
-                            else if (typeof arrowCtrl.stop === 'function') arrowCtrl.stop();
-                        } catch (_) {}
+                        lockRevealedElement(arrow, arrowCtrl);
                     })
                 );
             } else {
@@ -1248,10 +1290,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
                 promises.push(
                     anim.finished.then(() => {
-                        arrow.style.opacity = '';
-                        arrow.style.transform = '';
-                        anim.cancel();
-                    }).catch(() => {})
+                        lockRevealedElement(arrow, anim);
+                    }).catch(() => {
+                        lockRevealedElement(arrow, anim);
+                    })
                 );
             }
 
@@ -1264,12 +1306,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     );
                     promises.push(
                         labelCtrl.finished.finally(() => {
-                            label.style.opacity = '';
-                            label.style.transform = '';
-                            try {
-                                if (typeof labelCtrl.cancel === 'function') labelCtrl.cancel();
-                                else if (typeof labelCtrl.stop === 'function') labelCtrl.stop();
-                            } catch (_) {}
+                            lockRevealedElement(label, labelCtrl);
                         })
                     );
                 } else {
@@ -1287,10 +1324,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     );
                     promises.push(
                         labelAnim.finished.then(() => {
-                            label.style.opacity = '';
-                            label.style.transform = '';
-                            labelAnim.cancel();
-                        }).catch(() => {})
+                            lockRevealedElement(label, labelAnim);
+                        }).catch(() => {
+                            lockRevealedElement(label, labelAnim);
+                        })
                     );
                 }
             }
@@ -1310,12 +1347,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         { duration: 0.72, ease: INTRO_EASE }
                     );
                     return ctrl.finished.finally(() => {
-                        headline.style.opacity = '';
-                        headline.style.transform = '';
-                        try {
-                            if (typeof ctrl.cancel === 'function') ctrl.cancel();
-                            else if (typeof ctrl.stop === 'function') ctrl.stop();
-                        } catch (_) {}
+                        lockRevealedElement(headline, ctrl);
                     });
                 })()
                 : (() => {
@@ -1331,16 +1363,21 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     );
                     return anim.finished.then(() => {
-                        headline.style.opacity = '';
-                        headline.style.transform = '';
-                        anim.cancel();
-                    }).catch(() => {});
+                        lockRevealedElement(headline, anim);
+                    }).catch(() => {
+                        lockRevealedElement(headline, anim);
+                    });
                 })();
 
             const arrowDone = wait(240).then(() => animateArrowPop());
 
             Promise.all([headlineDone, arrowDone]).finally(() => {
                 section.classList.add('is-pipelines-revealed');
+                [headline, arrow, label].forEach((el) => {
+                    if (!el) return;
+                    el.style.opacity = '';
+                    el.style.transform = '';
+                });
             });
         }
 

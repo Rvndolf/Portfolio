@@ -40,6 +40,9 @@ html {
     font-size: 16px;
     background-color: var(--bg-base);
     color: var(--text-primary);
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    touch-action: pan-y pinch-zoom;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -50,6 +53,8 @@ body.theme-light {
     font-family: var(--font-sf-pro);
     line-height: 1.6;
     overflow-x: hidden;
+    overscroll-behavior-x: none;
+    touch-action: pan-y pinch-zoom;
     position: relative;
     min-height: 100vh;
 }
@@ -730,6 +735,18 @@ html.intro-animating .mobile-toggle {
     margin: 0;
 }
 
+.craft-slide-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.craft-slide-link:focus-visible {
+    outline: 1px solid #000000;
+    outline-offset: 4px;
+}
+
 .craft-slide-media {
     position: relative;
     width: 100%;
@@ -779,24 +796,6 @@ html.intro-animating .mobile-toggle {
 
 .craft-name.is-active {
     color: #000000;
-}
-
-.craft-name-link {
-    display: inline-block;
-    color: inherit;
-    transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.craft-name-link:hover,
-.craft-name-link:focus-visible {
-    color: #000000;
-    transform: translateX(-3px);
-}
-
-.craft-name-link:focus-visible {
-    outline: 1px solid #000000;
-    outline-offset: 4px;
-    border-radius: 2px;
 }
 
 /* ============================================================
@@ -894,12 +893,18 @@ html.intro-animating .mobile-toggle {
     width: clamp(260px, 28vw, 420px);
 }
 
+.is-spotlight .craft-slide-link {
+    pointer-events: auto;
+}
+
 .is-spotlight .craft-slide-media {
     opacity: 0.3;
     transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
     will-change: opacity;
 }
 
+.is-spotlight .craft-slide-link:hover .craft-slide-media,
+.is-spotlight .craft-slide-link:focus-visible .craft-slide-media,
 .is-spotlight .craft-slide.is-active .craft-slide-media {
     opacity: 1;
 }
@@ -921,7 +926,7 @@ html.intro-animating .mobile-toggle {
     align-items: flex-end;
     text-align: right;
     gap: clamp(7px, 1.4vh, 14px);
-    pointer-events: auto;
+    pointer-events: none;
 }
 
 .is-spotlight .craft-name {
