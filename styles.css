@@ -23,7 +23,7 @@
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-heading: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
-    --font-sf-pro: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro', system-ui, sans-serif;
+    --font-sf-pro: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', 'Inter', system-ui, sans-serif;
 
     --container-max-width: 960px;
 }
@@ -654,6 +654,7 @@ html.intro-animating .mobile-toggle {
     width: 100%;
     position: relative;
     padding: clamp(90px, 15vh, 160px) 0;
+    font-family: var(--font-sf-pro);
 }
 
 .craft-stage {
@@ -679,14 +680,6 @@ html.intro-animating .mobile-toggle {
     flex-direction: column;
     gap: 8px;
     align-items: flex-start;
-}
-
-.craft-counter-label {
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
 }
 
 .craft-counter {
@@ -766,27 +759,6 @@ html.intro-animating .mobile-toggle {
     font-style: italic;
 }
 
-.craft-names {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    list-style: none;
-}
-
-.craft-name {
-    font-family: var(--font-sf-pro);
-    font-size: 0.9375rem;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    color: var(--text-secondary);
-    transition: color 0.3s ease, opacity 0.3s ease;
-}
-
-.craft-name.is-active {
-    color: #ffffff;
-}
-
 /* --- Project titles (right-hand index) --- */
 .craft-names {
     display: flex;
@@ -843,10 +815,6 @@ html.intro-animating .mobile-toggle {
 
 .is-spotlight .craft-counter {
     font-size: clamp(2.75rem, 6vw, 5.5rem);
-}
-
-.is-spotlight .craft-counter-label {
-    order: 2;
 }
 
 /* Static dynamic pane: fixed at screen center, beside scrolling photos */
@@ -959,6 +927,7 @@ html.intro-animating .mobile-toggle {
 .section-values {
     width: 100%;
     position: relative;
+    padding-top: clamp(110px, 16vh, 180px);
 }
 
 .values-stage {
@@ -973,6 +942,31 @@ html.intro-animating .mobile-toggle {
         padding-left: clamp(120px, 12vw, 172px);
         padding-right: clamp(24px, 4vw, 64px);
     }
+}
+
+.values-header {
+    width: 100%;
+    padding: 0 clamp(24px, 5vw, 72px);
+    text-align: center;
+    margin-bottom: clamp(100px, 18vh, 190px);
+}
+
+.values-heading {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.3em;
+    font-family: var(--font-sf-pro);
+    font-size: clamp(1.5rem, 2.8vw, 2.35rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    text-transform: lowercase;
+    color: #ffffff;
+}
+
+.heading-dash {
+    display: inline-block;
 }
 
 .values-list {
@@ -1051,13 +1045,14 @@ html.intro-animating .mobile-toggle {
 }
 
 /* ============================================================
-   05. CONTACT — FALLING "O" / CONTACT STREAM
-   A static, readable list by default. On larger screens the
-   "o" drops into the hub and the rows stream past it.
+   05. CONTACT — CENTER ICON & REPELLING CONTACT STREAM
+   All contact texts are visible in pure white SF Pro Display,
+   bold on the left and normal on the right. The heading sits
+   above while the diamond-ordered rows scroll past the center
+   icon and part around it.
    ============================================================ */
 .section-contact {
-    --contact-signal: #c7e39a;
-    --contact-row-h: clamp(74px, 9.2vh, 94px);
+    --contact-row-h: clamp(40px, 5.2vh, 52px);
     padding: 0;
     position: relative;
 }
@@ -1078,89 +1073,50 @@ html.intro-animating .mobile-toggle {
     background: var(--bg-black);
 }
 
-/* --- Heading --- */
+/* --- Heading (matches "my values") --- */
 .contact-header {
     display: flex;
     justify-content: center;
-    margin: 0;
+    margin: 0 0 clamp(44px, 8vh, 84px);
 }
 
 .contact-heading {
-    position: relative;
-    font-family: var(--font-heading);
-    font-size: clamp(3.25rem, min(10vw, 15vh), 8rem);
-    font-weight: 600;
-    line-height: 0.92;
-    letter-spacing: -0.055em;
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.3em;
+    font-family: var(--font-sf-pro);
+    font-size: clamp(1.5rem, 2.8vw, 2.35rem);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
     text-transform: lowercase;
     color: #ffffff;
     white-space: nowrap;
 }
 
-.contact-o-slot {
-    position: relative;
-    display: inline-block;
-    width: 0.54em;
-    height: 0.54em;
-    margin: 0 0.01em;
-    vertical-align: -0.005em;
-}
-
-.contact-o,
-.contact-o-ghost {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    pointer-events: none;
-}
-
-.contact-o {
-    z-index: 2;
-    border: 0.055em solid rgba(255, 255, 255, 0.94);
-    background: var(--bg-black);
-    transform-origin: 50% 50%;
-    will-change: transform, opacity;
-}
-
-.contact-o-ghost {
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    opacity: 0;
-}
-
-/* --- Small icon hub --- */
+/* --- Center icon hub --- */
 .contact-orb {
     position: relative;
     display: grid;
     place-items: center;
-    width: 46px;
-    height: 46px;
-    margin: clamp(26px, 3.6vh, 42px) auto clamp(30px, 4.6vh, 54px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 50%;
-    background: #000000;
-}
-
-.contact-orb::after {
-    content: "";
-    position: absolute;
-    inset: -7px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 50%;
-    pointer-events: none;
+    width: 36px;
+    height: 36px;
+    margin: 0 auto clamp(28px, 4.4vh, 48px);
+    background: transparent;
 }
 
 .contact-orb-icon {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
     object-fit: contain;
-    filter: drop-shadow(0 0 10px rgba(199, 227, 154, 0.18));
-    transition: opacity 0.16s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity 0.14s ease, transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
     will-change: opacity, transform;
 }
 
 .contact-orb.is-swapping .contact-orb-icon {
     opacity: 0 !important;
-    transform: scale(0.7) !important;
+    transform: scale(0.65) !important;
 }
 
 /* --- Contact rows (static fallback) --- */
@@ -1171,7 +1127,7 @@ html.intro-animating .mobile-toggle {
 .contact-track {
     display: flex;
     flex-direction: column;
-    width: min(100%, 560px);
+    width: min(100%, 520px);
     margin: 0 auto;
 }
 
@@ -1179,38 +1135,32 @@ html.intro-animating .mobile-toggle {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 5px;
-    padding: clamp(14px, 1.9vh, 20px) clamp(8px, 2vw, 18px);
+    gap: 4px;
+    padding: clamp(10px, 1.4vh, 14px) clamp(8px, 2vw, 16px);
 }
 
 .contact-row + .contact-row {
     border-top: 1px solid var(--border-subtle);
 }
 
-.section-contact:not(.is-contact-stream) .contact-row--clone {
-    display: none;
-}
-
 .contact-row-label {
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    font-weight: 400;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    transition: color 0.25s ease;
+    font-family: var(--font-sf-pro);
+    font-size: clamp(0.875rem, 1.25vw, 1.0625rem);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-transform: lowercase;
+    color: #ffffff;
 }
 
 .contact-row-value {
-    font-family: var(--font-heading);
-    font-size: clamp(1.0625rem, 2vw, 1.4375rem);
-    font-weight: 500;
+    font-family: var(--font-sf-pro);
+    font-size: clamp(0.875rem, 1.25vw, 1.0625rem);
+    font-weight: 400;
     letter-spacing: -0.015em;
     line-height: 1.25;
-    color: var(--text-primary);
+    color: #ffffff;
     text-decoration: none;
     overflow-wrap: anywhere;
-    transition: color 0.25s ease;
 }
 
 a.contact-row-value {
@@ -1224,21 +1174,11 @@ a.contact-row-value::after {
     right: 0;
     bottom: -3px;
     height: 1px;
-    background: currentColor;
-    opacity: 0.5;
+    background: #ffffff;
+    opacity: 0.65;
     transform: scaleX(0);
     transform-origin: center;
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.contact-row:hover .contact-row-label,
-.contact-row:focus-within .contact-row-label {
-    color: rgba(199, 227, 154, 0.6);
-}
-
-.contact-row:hover .contact-row-value,
-.contact-row:focus-within .contact-row-value {
-    color: var(--contact-signal);
 }
 
 a.contact-row-value:hover::after,
@@ -1247,7 +1187,7 @@ a.contact-row-value:focus-visible::after {
 }
 
 a.contact-row-value:focus-visible {
-    outline: 1px solid var(--contact-signal);
+    outline: 1px solid #ffffff;
     outline-offset: 6px;
     border-radius: 2px;
 }
@@ -1255,24 +1195,26 @@ a.contact-row-value:focus-visible {
 .contact-row-value--time {
     display: inline-flex;
     align-items: baseline;
-    gap: 10px;
-    font-family: var(--font-mono);
-    font-size: clamp(0.9375rem, 1.6vw, 1.125rem);
+    gap: 8px;
+    font-family: var(--font-sf-pro);
+    font-size: clamp(0.875rem, 1.25vw, 1.0625rem);
     font-weight: 400;
-    letter-spacing: 0.03em;
+    letter-spacing: -0.015em;
     font-variant-numeric: tabular-nums;
+    color: #ffffff;
 }
 
 .contact-time-zone {
-    font-size: 0.62em;
-    letter-spacing: 0.16em;
+    font-size: 0.72em;
+    font-weight: 400;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--text-muted);
+    color: #ffffff;
 }
 
 /* --- Streaming / pinned stage --- */
 .is-contact-stream .contact-pin {
-    height: 240vh;
+    height: 200vh;
 }
 
 .is-contact-stream .contact-stage {
@@ -1287,14 +1229,11 @@ a.contact-row-value:focus-visible {
 
 .is-contact-stream .contact-header {
     position: absolute;
-    top: clamp(34px, 6.2vh, 62px);
+    top: clamp(44px, 7.5vh, 76px);
     left: 50%;
     z-index: 9;
+    margin: 0;
     transform: translateX(-50%);
-}
-
-.is-contact-stream .contact-heading {
-    font-size: clamp(3rem, min(9vw, 12.5vh), 7rem);
 }
 
 .is-contact-stream .contact-orb {
@@ -1303,7 +1242,7 @@ a.contact-row-value:focus-visible {
     left: 50%;
     z-index: 7;
     margin: 0;
-    opacity: 0.14;
+    opacity: 1;
     transform: translate(-50%, -50%);
 }
 
@@ -1313,8 +1252,8 @@ a.contact-row-value:focus-visible {
     z-index: 3;
     width: 100%;
     overflow: hidden;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 20%, #000 31%, #000 80%, transparent 96%);
-    mask-image: linear-gradient(to bottom, transparent 0%, transparent 20%, #000 31%, #000 80%, transparent 96%);
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .is-contact-stream .contact-track {
@@ -1329,7 +1268,7 @@ a.contact-row-value:focus-visible {
 
 .is-contact-stream .contact-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(150px, 14vw, 210px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr);
     align-items: center;
     gap: 0;
     width: 100%;
@@ -1338,36 +1277,37 @@ a.contact-row-value:focus-visible {
     min-height: 0;
     padding: 0;
     border: 0;
-    opacity: 0.14;
-    will-change: opacity;
+    opacity: 1;
 }
 
 .is-contact-stream .contact-row-label {
     grid-column: 1;
     justify-self: end;
-    padding-right: clamp(16px, 2vw, 30px);
-    font-size: clamp(0.6875rem, 0.8vw, 0.8125rem);
-    transform: translate3d(calc(var(--focus, 0) * -38px), 0, 0);
+    padding-right: 0;
+    font-size: clamp(0.875rem, 1.25vw, 1.0625rem);
+    font-weight: 700;
+    white-space: nowrap;
+    color: #ffffff;
+    transform: translate3d(calc(var(--focus, 0) * -28px), 0, 0);
     will-change: transform;
-}
-
-.is-contact-stream .contact-row.is-active .contact-row-label {
-    color: var(--contact-signal);
 }
 
 .is-contact-stream .contact-row-value {
     grid-column: 3;
     justify-self: start;
-    padding-left: clamp(16px, 2vw, 30px);
-    font-size: clamp(0.9375rem, 1.6vw, 1.3125rem);
+    padding-left: 0;
+    font-size: clamp(0.875rem, 1.25vw, 1.0625rem);
+    font-weight: 400;
     white-space: nowrap;
     overflow-wrap: normal;
-    transform: translate3d(calc(var(--focus, 0) * 38px), 0, 0);
+    color: #ffffff;
+    transform: translate3d(calc(var(--focus, 0) * 28px), 0, 0);
     will-change: transform;
 }
 
 .is-contact-stream .contact-row-value--time {
-    font-size: clamp(0.875rem, 1.3vw, 1.0625rem);
+    font-size: clamp(0.875rem, 1.25vw, 1.0625rem);
+    font-weight: 400;
 }
 
 /* --- Small screens --- */
@@ -1376,27 +1316,25 @@ a.contact-row-value:focus-visible {
         padding: 110px 20px 88px;
     }
 
-    .contact-heading {
-        font-size: clamp(3.25rem, 17vw, 4.75rem);
+    .contact-header {
+        margin-bottom: 48px;
     }
 
     .contact-orb {
-        width: 42px;
-        height: 42px;
-        margin: 28px auto 40px;
+        width: 36px;
+        height: 36px;
+        margin: 0 auto 32px;
     }
 
     .contact-row {
-        gap: 6px;
-        padding: 18px 4px;
+        gap: 4px;
+        padding: 12px 4px;
     }
 
-    .contact-row-value {
-        font-size: clamp(1rem, 4.6vw, 1.1875rem);
-    }
-
+    .contact-row-label,
+    .contact-row-value,
     .contact-row-value--time {
-        font-size: 0.9375rem;
+        font-size: clamp(0.9375rem, 4.2vw, 1.0625rem);
     }
 }
 

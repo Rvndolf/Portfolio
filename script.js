@@ -1570,24 +1570,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     })();
 
-    // ── 11. Contact — falling "o" + contact stream ──────────────
+    // ── 11. Contact — center icon & repelling contact stream ────
     //
-    //  The "o" in the heading drops into the small central hub as
-    //  the section pins. The contact rows then stream past the hub,
-    //  spreading their label and value apart as they cross it. The
-    //  hub icon follows whichever row is at the center. Mobile and
-    //  reduced-motion users get the static list instead.
+    //  All 5 contact rows are visible in pure white SF Pro Display,
+    //  ordered in a diamond with the longest line in the middle.
+    //  As the section scrolls, rows pass the centered white icon,
+    //  parting around it and swapping the icon cleanly.
     //
     (function initContactStream() {
         const section = document.getElementById('contact');
         const pin = document.getElementById('contactPin');
         const stage = document.getElementById('contactStage');
         const track = document.getElementById('contactTrack');
-        const o = document.getElementById('contactO');
-        const ghost = document.getElementById('contactOGhost');
         const orb = document.getElementById('contactOrb');
         const icon = document.getElementById('contactOrbIcon');
-        if (!section || !pin || !stage || !track || !o || !orb || !icon) return;
+        if (!section || !pin || !stage || !track || !orb || !icon) return;
 
         const baseRows = Array.from(track.querySelectorAll('.contact-row'));
         const baseCount = baseRows.length;
@@ -1626,30 +1623,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         paintClock();
         window.setInterval(paintClock, 1000);
-
-        // ── Clone cycles for the loop ───────────────────────────
-        function buildClone() {
-            const fragment = document.createDocumentFragment();
-            baseRows.forEach((row) => {
-                const clone = row.cloneNode(true);
-                clone.classList.add('contact-row--clone');
-                clone.setAttribute('aria-hidden', 'true');
-                clone.querySelectorAll('a, button').forEach((el) => {
-                    el.setAttribute('tabindex', '-1');
-                });
-                fragment.appendChild(clone);
-            });
-            return fragment;
-        }
-
-        for (let i = 0; i < 2; i++) {
-            track.insertBefore(buildClone(), track.firstChild);
-        }
-        for (let i = 0; i < 3; i++) {
-            track.appendChild(buildClone());
-        }
-
-        const allRows = Array.from(track.querySelectorAll('.contact-row'));
 
         // Preload hub icons.
         entryByKey.forEach((entry) => {
@@ -1700,141 +1673,50 @@ document.addEventListener('DOMContentLoaded', () => {
             setRow(activeRow || baseRows[0]);
         });
 
-        // ── Fall state ──────────────────────────────────────────
-        let fallX = 0;
-        let fallY = 0;
-        let fallScale = 1;
-        let fallCurrent = 0;
-        let fallTarget = 0;
-        let fallRaf = 0;
-        let fallRunning = false;
-
-        function measureFall() {
-            const slot = o.parentElement;
-            if (!slot) return;
-            const slotRect = slot.getBoundingClientRect();
-            const orbRect = orb.getBoundingClientRect();
-            if (!slotRect.width || !orbRect.width) return;
-            fallX = orbRect.left + orbRect.width / 2 - (slotRect.left + slotRect.width / 2);
-            fallY = orbRect.top + orbRect.height / 2 - (slotRect.top + slotRect.height / 2);
-            fallScale = orb.offsetWidth / slotRect.width;
-        }
-
-        function easeOutCubic(t) {
-            return 1 - Math.pow(1 - t, 3);
-        }
-
-        function smoothstep(t) {
-            return t * t * (3 - 2 * t);
-        }
-
-        function applyFall(progress) {
-            const eased = easeOutCubic(progress);
-            // Drop straight out of the word first, then drift toward
-            // the centered hub once the ring is clear of the letters.
-            // Finish the drift before the hub crossfade so the ring
-            // lands exactly on the hub instead of beside it.
-            const drift = smoothstep(Math.min(1, Math.max(0, (progress - 0.3) / 0.5)));
-            const x = fallX * drift;
-            const y = fallY * eased;
-            const scale = 1 + (fallScale - 1) * eased;
-
-            o.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-            o.style.opacity = String(1 - smoothstep(Math.min(1, Math.max(0, (progress - 0.86) / 0.14))));
-
-            if (ghost) {
-                ghost.style.opacity = String(smoothstep(Math.min(1, progress * 3)));
-            }
-
-            const landed = smoothstep(Math.min(1, Math.max(0, (progress - 0.72) / 0.28)));
-            orb.style.opacity = String(0.14 + 0.86 * landed);
-            icon.style.opacity = String(0.1 + 0.9 * landed);
-            icon.style.transform = `scale(${(0.78 + 0.22 * landed).toFixed(3)})`;
-        }
-
-        function computeFallTarget() {
-            if (streaming) {
-                const scrollable = Math.max(1, pin.offsetHeight - stage.clientHeight);
-                const progress = Math.min(1, Math.max(0, -pin.getBoundingClientRect().top / scrollable));
-                return Math.min(1, Math.max(0, progress / 0.18));
-            }
-
-            const vh = window.innerHeight || 1;
-            const rect = stage.getBoundingClientRect();
-            const raw = (vh * 0.9 - rect.top) / Math.max(1, vh * 0.75);
-            return Math.min(1, Math.max(0, raw));
-        }
-
-        function fallTick() {
-            const delta = fallTarget - fallCurrent;
-            fallCurrent += delta * 0.16;
-            if (Math.abs(delta) < 0.0008) fallCurrent = fallTarget;
-            applyFall(fallCurrent);
-
-            if (Math.abs(fallTarget - fallCurrent) > 0.0008) {
-                fallRaf = window.requestAnimationFrame(fallTick);
-            } else {
-                fallRunning = false;
-                fallRaf = 0;
-            }
-        }
-
-        function updateFall() {
-            fallTarget = computeFallTarget();
-            if (fallRunning) return;
-            fallRunning = true;
-            fallRaf = window.requestAnimationFrame(fallTick);
-        }
-
-        // ── Stream state ────────────────────────────────────────
-        const canStream = () => window.innerWidth >= 900 && !prefersReducedMotion;
+        // ── Stream choreography ─────────────────────────────────
+        const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+        const canStream = () => window.innerWidth >= 700 && !prefersReducedMotion;
 
         let streaming = false;
         let rowHeight = 0;
-        let cycleHeight = 0;
         let activeRow = null;
-        let updateQueued = false;
+        let currentProgress = 0;
+        let targetProgress = 0;
+        let animRaf = 0;
+        let animRunning = false;
         let resizeTimer = 0;
 
         function measureStream() {
-            if (!allRows.length) return;
-            rowHeight = allRows[0].getBoundingClientRect().height || 1;
-            cycleHeight = rowHeight * baseCount;
+            if (!baseRows.length) return;
+            rowHeight = baseRows[0].getBoundingClientRect().height || 1;
         }
 
-        function updateStream() {
+        function computeProgress() {
+            const scrollable = Math.max(1, pin.offsetHeight - stage.clientHeight);
+            return clamp(-pin.getBoundingClientRect().top / scrollable, 0, 1);
+        }
+
+        function applyContact(p) {
             if (!streaming) return;
 
-            const stageHeight = stage.clientHeight;
-            const scrollable = Math.max(1, pin.offsetHeight - stageHeight);
-            const pinTop = pin.getBoundingClientRect().top;
-            const progress = Math.min(1, Math.max(0, -pinTop / scrollable));
-
-            // Hold the stream still while the "o" is falling, then run
-            // two full cycles across the rest of the pinned scroll.
-            const flow = Math.min(1, Math.max(0, (progress - 0.18) / 0.82));
-            const offset = flow * cycleHeight * 2;
-            const startY = stageHeight / 2 - rowHeight / 2 - (baseCount * 2) * rowHeight;
-            const translateY = startY - offset;
+            const stageHeight = stage.clientHeight || window.innerHeight || 1;
+            const centerRow0Y = stageHeight / 2 - rowHeight / 2;
+            const centerLastRowY = centerRow0Y - (baseCount - 1) * rowHeight;
+            const translateY = centerRow0Y + (centerLastRowY - centerRow0Y) * p;
             track.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
 
             const center = stageHeight / 2;
-            const maxFocusDistance = rowHeight * 3.1;
+            const maxFocusDistance = rowHeight * 1.9;
             let nearestRow = null;
             let nearestDistance = Infinity;
 
-            for (let i = 0; i < allRows.length; i++) {
-                const row = allRows[i];
+            for (let i = 0; i < baseRows.length; i++) {
+                const row = baseRows[i];
                 const distance = Math.abs(translateY + i * rowHeight + rowHeight / 2 - center);
                 let focus = 1 - (distance / maxFocusDistance);
                 focus = focus > 0 ? focus : 0;
                 focus = focus * focus * (3 - 2 * focus);
                 row.style.setProperty('--focus', focus.toFixed(3));
-
-                let lit = 1 - (distance / (rowHeight * 2.2));
-                lit = lit > 0 ? lit : 0;
-                lit = lit * lit * (3 - 2 * lit);
-                row.style.opacity = (0.14 + 0.86 * lit).toFixed(3);
 
                 if (distance < nearestDistance) {
                     nearestDistance = distance;
@@ -1847,17 +1729,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 activeRow = nearestRow;
                 activeRow.classList.add('is-active');
             }
-            setRow(activeRow);
+            setRow(activeRow || baseRows[0]);
+        }
+
+        function tick() {
+            const delta = targetProgress - currentProgress;
+            currentProgress += delta * 0.26;
+            if (Math.abs(delta) < 0.0005) currentProgress = targetProgress;
+
+            applyContact(currentProgress);
+
+            if (Math.abs(targetProgress - currentProgress) > 0.0005) {
+                animRaf = window.requestAnimationFrame(tick);
+            } else {
+                animRunning = false;
+                animRaf = 0;
+            }
         }
 
         function queueUpdate() {
-            if (updateQueued) return;
-            updateQueued = true;
-            window.requestAnimationFrame(() => {
-                updateQueued = false;
-                updateStream();
-                updateFall();
-            });
+            if (!streaming) return;
+            targetProgress = computeProgress();
+            if (animRunning) return;
+            animRunning = true;
+            animRaf = window.requestAnimationFrame(tick);
         }
 
         function setStreaming(enabled) {
@@ -1866,9 +1761,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!enabled) {
                 track.style.transform = '';
-                allRows.forEach((row) => {
+                baseRows.forEach((row) => {
                     row.style.removeProperty('--focus');
-                    row.style.removeProperty('opacity');
                     row.classList.remove('is-active');
                 });
                 activeRow = null;
@@ -1878,36 +1772,23 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             measureStream();
-            updateStream();
-            measureFall();
-            updateFall();
+            currentProgress = computeProgress();
+            targetProgress = currentProgress;
+            applyContact(currentProgress);
         }
 
         function handleResize() {
             window.clearTimeout(resizeTimer);
             resizeTimer = window.setTimeout(() => {
-                const next = canStream();
-                setStreaming(next);
-                if (!next) {
-                    measureFall();
-                    updateFall();
-                }
+                setStreaming(canStream());
             }, 140);
         }
 
         // ── Reduced motion: static list, visible hub ────────────
         if (prefersReducedMotion) {
-            if (ghost) ghost.style.opacity = '0';
-            orb.style.opacity = '1';
-            icon.style.opacity = '1';
-            icon.style.transform = 'none';
+            setIcon(baseRows[0].dataset.icon);
             return;
         }
-
-        measureFall();
-        fallCurrent = computeFallTarget();
-        fallTarget = fallCurrent;
-        applyFall(fallCurrent);
 
         setStreaming(canStream());
 
@@ -1916,19 +1797,20 @@ document.addEventListener('DOMContentLoaded', () => {
         if (lenisInstance) lenisInstance.on('scroll', queueUpdate);
 
         window.addEventListener('site:loader-complete', () => {
-            measureFall();
-            if (streaming) measureStream();
-            queueUpdate();
+            if (streaming) {
+                measureStream();
+                queueUpdate();
+            }
         }, { once: true });
 
         if (document.fonts && document.fonts.ready) {
             document.fonts.ready.then(() => {
-                measureFall();
                 if (streaming) {
                     measureStream();
-                    updateStream();
+                    currentProgress = computeProgress();
+                    targetProgress = currentProgress;
+                    applyContact(currentProgress);
                 }
-                updateFall();
             });
         }
     })();
