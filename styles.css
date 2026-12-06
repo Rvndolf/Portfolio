@@ -52,7 +52,7 @@ body.theme-light {
     color: var(--text-primary);
     font-family: var(--font-sf-pro);
     line-height: 1.6;
-    overflow-x: hidden;
+    overflow-x: clip;
     overscroll-behavior-x: none;
     touch-action: pan-y pinch-zoom;
     position: relative;
@@ -1256,9 +1256,8 @@ html.intro-animating .mobile-toggle {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
-    min-height: 100svh;
-    padding: clamp(96px, 13vh, 150px) clamp(20px, 6vw, 72px) clamp(72px, 9vh, 110px);
+    min-height: 0;
+    padding: clamp(72px, 10vh, 120px) clamp(20px, 6vw, 72px) clamp(48px, 7vh, 72px);
     overflow: hidden;
     background: var(--bg-base);
 }
@@ -1503,7 +1502,7 @@ a.contact-row-value:focus-visible {
 /* --- Small screens --- */
 @media (max-width: 640px) {
     .contact-stage {
-        padding: 110px 20px 88px;
+        padding: 72px 20px 44px;
     }
 
     .contact-header {
@@ -1536,8 +1535,8 @@ a.contact-row-value:focus-visible {
 
 /* --- Colophon / Footer --- */
 .site-footer {
-    padding: 36px 0;
-    margin-top: clamp(64px, 10vh, 120px);
+    padding: 28px 0;
+    margin-top: 0;
 }
 
 .footer-inner {
