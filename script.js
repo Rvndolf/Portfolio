@@ -7,7 +7,22 @@ if ('scrollRestoration' in history) {
     history.scrollRestoration = 'manual';
 }
 
+// The "back to craft" links on project/pipelines pages return to
+// `index.html#craft`. Treat that as a direct return: skip the intro loader
+// and reveal the craft photo spotlight instead of replaying the home animation.
+const isCraftReturnNavigation = window.location.hash === '#craft';
+
+if (isCraftReturnNavigation) {
+    // Drop the fragment so the browser does not perform its own anchor jump
+    // before we position the page on the spotlight.
+    try {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch (_) {}
+}
+
 function resetScrollToIntro() {
+    if (isCraftReturnNavigation) return;
+
     const navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
     if (navEntry && navEntry.type === 'reload' && window.location.hash) {
         history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -255,6 +270,10 @@ document.addEventListener('DOMContentLoaded', () => {
     //  2. Olive green 2x5 blocks wipe in (top & bottom toward center, left to right).
     //  3. Preloader is dismissed behind the blocks, then blocks split open to reveal index.html.
     (function initPageLoader() {
+        // Direct returns from project/pipelines pages skip the name flash and
+        // curtain sweep entirely; the handler at the end of setup reveals craft.
+        if (isCraftReturnNavigation) return;
+
         const preloader = document.getElementById('preloader');
         const nameEl = preloader ? preloader.querySelector('.preloader-name') : null;
         const dashEl = preloader ? preloader.querySelector('.preloader-dash') : null;
@@ -2167,5 +2186,61 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
     })();
+
+    // ── 12. Direct return to craft (from project/pipelines pages) ─
+    //
+    //  The intro loader was skipped above. Reveal the page already
+    //  positioned at the pinned photo spotlight so "back to craft"
+    //  behaves like returning to where the photos live.
+    if (isCraftReturnNavigation) {
+        const preloader = document.getElementById('preloader');
+        const pageTransitionEl = document.getElementById('pageTransition');
+        const craftSection = document.getElementById('craft');
+        const craftTrigger = craftSection ? craftSection._craftTrigger : null;
+
+        // Make the document scrollable again before measuring / scrolling.
+        document.documentElement.classList.remove('is-loading', 'intro-pending', 'intro-animating');
+        document.body.style.paddingRight = '';
+
+        if (lenisInstance && typeof lenisInstance.resize === 'function') {
+            lenisInstance.resize();
+        }
+
+        if (window.ScrollTrigger && typeof window.ScrollTrigger.refresh === 'function') {
+            window.ScrollTrigger.refresh();
+        }
+
+        // Land at the start of the pinned craft stage (the photos). Fall back
+        // to the stage's document position when motion / GSAP is unavailable.
+        let targetPos = 0;
+        if (craftTrigger && Number.isFinite(craftTrigger.start)) {
+            targetPos = craftTrigger.start;
+        } else {
+            const stage = document.getElementById('craftStage');
+            if (stage) {
+                targetPos = stage.getBoundingClientRect().top + (window.pageYOffset || 0);
+            }
+        }
+        targetPos = Math.max(0, Math.round(targetPos));
+
+        isVirtualScrolling = false;
+        currentScrollY = targetPos;
+        targetScrollY = targetPos;
+
+        window.scrollTo({ top: targetPos, left: 0, behavior: 'instant' });
+        if (lenisInstance) {
+            lenisInstance.scrollTo(targetPos, { immediate: true, force: true });
+        }
+        if (window.ScrollTrigger && typeof window.ScrollTrigger.update === 'function') {
+            window.ScrollTrigger.update();
+        }
+
+        // Drop the curtain / preloader without animating them.
+        if (preloader) preloader.remove();
+        if (pageTransitionEl) pageTransitionEl.style.display = 'none';
+
+        updateActiveNav();
+        window.dispatchEvent(new Event('site:loader-complete'));
+    }
 
 });
