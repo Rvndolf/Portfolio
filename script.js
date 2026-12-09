@@ -9,16 +9,62 @@ if ('scrollRestoration' in history) {
 
 // The "back to craft" links on project/pipelines pages return to
 // `index.html#craft`. Treat that as a direct return: skip the intro loader
-// and reveal the craft photo spotlight instead of replaying the home animation.
+// and restore the craft position instead of replaying the home animation.
 const isCraftReturnNavigation = window.location.hash === '#craft';
+
+// Persisted for the tab so a trip to a project/pipelines page and back
+// returns the user to exactly where they left the main page.
+const CRAFT_RETURN_STORAGE_KEY = 'portfolio:craft-return-position';
+
+function readSavedCraftPosition() {
+    try {
+        const raw = sessionStorage.getItem(CRAFT_RETURN_STORAGE_KEY);
+        if (!raw) return null;
+        const saved = JSON.parse(raw);
+        if (!saved || !Number.isFinite(saved.scrollY)) return null;
+        return saved;
+    } catch (_) {
+        return null;
+    }
+}
+
+function clearSavedCraftPosition() {
+    try {
+        sessionStorage.removeItem(CRAFT_RETURN_STORAGE_KEY);
+    } catch (_) {}
+}
+
+function rememberCraftPosition() {
+    try {
+        const craft = document.getElementById('craft');
+        if (!craft) return;
+
+        // Only remember departures that happen while the craft section is
+        // on screen (including its pinned photo stage).
+        const rect = craft.getBoundingClientRect();
+        const viewportCenter = window.innerHeight / 2;
+        if (rect.top > viewportCenter || rect.bottom < viewportCenter) return;
+
+        const trigger = craft._craftTrigger;
+        sessionStorage.setItem(CRAFT_RETURN_STORAGE_KEY, JSON.stringify({
+            scrollY: Math.round(window.scrollY || window.pageYOffset || 0),
+            progress: trigger ? Math.max(0, Math.min(1, trigger.progress)) : null
+        }));
+    } catch (_) {}
+}
 
 if (isCraftReturnNavigation) {
     // Drop the fragment so the browser does not perform its own anchor jump
-    // before we position the page on the spotlight.
+    // before we position the page.
     try {
         history.replaceState(null, '', window.location.pathname + window.location.search);
     } catch (_) {}
+} else {
+    // Any fresh visit starts a new journey; don't restore an old departure.
+    clearSavedCraftPosition();
 }
+
+window.addEventListener('pagehide', rememberCraftPosition);
 
 function resetScrollToIntro() {
     if (isCraftReturnNavigation) return;
@@ -2190,13 +2236,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // ── 12. Direct return to craft (from project/pipelines pages) ─
     //
     //  The intro loader was skipped above. Reveal the page already
-    //  positioned at the pinned photo spotlight so "back to craft"
-    //  behaves like returning to where the photos live.
+    //  positioned where the user left craft, so "back to craft" behaves
+    //  like returning to the same spot rather than restarting the page.
     if (isCraftReturnNavigation) {
         const preloader = document.getElementById('preloader');
-        const pageTransitionEl = document.getElementById('pageTransition');
         const craftSection = document.getElementById('craft');
         const craftTrigger = craftSection ? craftSection._craftTrigger : null;
+        const savedCraftPosition = readSavedCraftPosition();
 
         // Make the document scrollable again before measuring / scrolling.
         document.documentElement.classList.remove('is-loading', 'intro-pending', 'intro-animating');
@@ -2210,18 +2256,44 @@ document.addEventListener('DOMContentLoaded', () => {
             window.ScrollTrigger.refresh();
         }
 
-        // Land at the start of the pinned craft stage (the photos). Fall back
-        // to the stage's document position when motion / GSAP is unavailable.
-        let targetPos = 0;
-        if (craftTrigger && Number.isFinite(craftTrigger.start)) {
-            targetPos = craftTrigger.start;
-        } else {
-            const stage = document.getElementById('craftStage');
-            if (stage) {
-                targetPos = stage.getBoundingClientRect().top + (window.pageYOffset || 0);
+        // Prefer the saved pinned-stage progress (robust across viewport
+        // changes); fall back to the saved raw scroll for the callouts above.
+        // If there is nothing saved, land at the start of the photo stage.
+        let targetPos = NaN;
+        if (savedCraftPosition) {
+            const savedProgress = Number(savedCraftPosition.progress);
+            const canUseProgress = Boolean(
+                craftTrigger &&
+                Number.isFinite(craftTrigger.start) &&
+                Number.isFinite(craftTrigger.end) &&
+                Number.isFinite(savedProgress) &&
+                savedProgress > 0.0001
+            );
+
+            if (canUseProgress) {
+                const progress = Math.max(0, Math.min(1, savedProgress));
+                targetPos = craftTrigger.start + (craftTrigger.end - craftTrigger.start) * progress;
+            } else {
+                targetPos = savedCraftPosition.scrollY;
             }
         }
-        targetPos = Math.max(0, Math.round(targetPos));
+
+        if (!Number.isFinite(targetPos)) {
+            if (craftTrigger && Number.isFinite(craftTrigger.start)) {
+                targetPos = craftTrigger.start;
+            } else {
+                const stage = document.getElementById('craftStage');
+                if (stage) {
+                    targetPos = stage.getBoundingClientRect().top + (window.pageYOffset || 0);
+                }
+            }
+        }
+
+        const maxScroll = Math.max(
+            0,
+            (document.documentElement.scrollHeight || document.body.scrollHeight) - window.innerHeight
+        );
+        targetPos = Math.max(0, Math.min(Math.round(targetPos || 0), maxScroll));
 
         isVirtualScrolling = false;
         currentScrollY = targetPos;
@@ -2235,9 +2307,11 @@ document.addEventListener('DOMContentLoaded', () => {
             window.ScrollTrigger.update();
         }
 
-        // Drop the curtain / preloader without animating them.
+        // Drop the preloader without animating it. The section-jump curtain
+        // stays intact so navbar transitions continue to animate normally.
         if (preloader) preloader.remove();
-        if (pageTransitionEl) pageTransitionEl.style.display = 'none';
+
+        clearSavedCraftPosition();
 
         updateActiveNav();
         window.dispatchEvent(new Event('site:loader-complete'));
